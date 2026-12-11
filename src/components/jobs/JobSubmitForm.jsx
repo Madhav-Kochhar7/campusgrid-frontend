@@ -87,9 +87,9 @@ export default function JobSubmitForm() {
         <div className="space-y-10">
           {/* Section: Core Container Identity */}
           <div className="space-y-6">
-            <label className="block text-[11px] font-black uppercase tracking-[0.4em] text-slate-500 mb-2 px-1">Container Image</label>
+            <label className="block text-[11px] font-black uppercase tracking-[0.4em] text-text-3 mb-2 px-1">Container Image</label>
             <div className="relative group">
-              <div className="absolute inset-y-0 left-5 flex items-center pointer-events-none text-slate-500 group-focus-within:text-primary transition-colors">
+              <div className="absolute inset-y-0 left-5 flex items-center pointer-events-none text-text-3 group-focus-within:text-mint transition-colors">
                 <CubeIcon className="w-5 h-5" />
               </div>
               <input
@@ -97,14 +97,14 @@ export default function JobSubmitForm() {
                 placeholder="e.g. library/ubuntu:latest"
                 value={image}
                 onChange={(e) => setImage(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-3xl pl-14 pr-6 py-5 text-[15px] text-slate-900 placeholder-slate-400 focus:outline-none focus:border-primary/30 focus:ring-4 focus:ring-primary/5 transition-all font-mono shadow-sm"
+                className="w-full bg-surface border border-line rounded-3xl pl-14 pr-6 py-5 text-[15px] text-text placeholder-text-3 focus:outline-none focus:border-mint transition-all font-mono"
                 required
               />
             </div>
             
             {/* Section: Resource Profile */}
             <div className="pt-8">
-               <label className="block text-[11px] font-black uppercase tracking-[0.4em] text-slate-500 mb-8 px-1">Resource Profile</label>
+               <label className="block text-[11px] font-black uppercase tracking-[0.4em] text-text-3 mb-8 px-1">Resource Profile</label>
                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {presets.map((p, i) => (
                     <button
@@ -113,16 +113,16 @@ export default function JobSubmitForm() {
                       onClick={() => applyPreset(p, i)}
                       className={`relative flex flex-col p-6 rounded-3xl border transition-all text-left group overflow-hidden ${
                         preset === i 
-                        ? 'border-primary/50 bg-primary/5 shadow-none' 
-                        : 'border-slate-200 bg-white hover:border-slate-300 shadow-sm'
+                        ? 'border-mint bg-surface-2' 
+                        : 'border-line bg-surface hover:bg-surface-2'
                       }`}
                     >
-                      <div className={`absolute top-0 right-0 w-20 h-20 bg-primary/5 rounded-full -mr-10 -mt-10 transition-transform group-hover:scale-125 ${preset === i ? 'opacity-100' : 'opacity-0'}`} />
-                      <p className={`text-[15px] font-black tracking-tight mb-2 ${preset === i ? 'text-primary' : 'text-slate-500'}`}>
+                      <div className={`absolute top-0 right-0 w-20 h-20 bg-mint/5 rounded-full -mr-10 -mt-10 transition-transform group-hover:scale-125 ${preset === i ? 'opacity-100' : 'opacity-0'}`} />
+                      <p className={`text-[15px] font-black tracking-tight mb-2 ${preset === i ? 'text-mint' : 'text-text'}`}>
                         {p.name}
                       </p>
-                      <p className="text-[11px] text-slate-500 font-bold uppercase tracking-widest leading-none mb-4">{p.cpu} vCPU &bull; {p.mem}</p>
-                      <p className="text-[11px] text-slate-500 leading-relaxed font-medium">{p.desc}</p>
+                      <p className="text-[11px] text-text-2 font-bold uppercase tracking-widest leading-none mb-4">{p.cpu} vCPU &bull; {p.mem}</p>
+                      <p className="text-[11px] text-text-3 leading-relaxed font-medium">{p.desc}</p>
                     </button>
                   ))}
                </div>
@@ -130,31 +130,29 @@ export default function JobSubmitForm() {
           </div>
 
           {/* Section: Parallel Orchestration (Sharding) */}
-          <div className="bg-slate-50 border border-slate-200 rounded-[2.5rem] p-10 shadow-sm relative overflow-hidden group">
-             <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 blur-[80px] rounded-full pointer-events-none group-hover:bg-primary/10 transition-colors" />
-             
+          <div className="bg-surface border border-line rounded-[2.5rem] p-10 relative overflow-hidden group">
              <div className="flex items-center justify-between mb-10">
                 <div>
-                   <h3 className="text-[15px] font-black text-slate-900 uppercase tracking-tight">Parallel Orchestration</h3>
-                   <p className="text-[11px] text-slate-500 font-bold uppercase tracking-widest mt-1">Multi-node execution</p>
+                   <h3 className="text-[15px] font-black text-text uppercase tracking-tight">Parallel Orchestration</h3>
+                   <p className="text-[11px] text-text-3 font-bold uppercase tracking-widest mt-1">Multi-node execution</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSplitEnabled(!splitEnabled)}
-                  className={`w-14 h-7 relative flex items-center rounded-full transition-all cursor-pointer border-2 ${splitEnabled ? 'bg-primary/20 border-primary/50' : 'bg-slate-200 border-slate-300'}`}
+                  className={`w-14 h-7 relative flex items-center rounded-full transition-all cursor-pointer border-2 ${splitEnabled ? 'bg-mint/20 border-mint' : 'bg-bg border-line'}`}
                 >
-                  <span className={`absolute left-1 w-4 h-4 rounded-full transition-all shadow-xl ${splitEnabled ? 'translate-x-7 bg-primary shadow-none' : 'translate-x-0 bg-white'}`} />
+                  <span className={`absolute left-1 w-4 h-4 rounded-full transition-all ${splitEnabled ? 'translate-x-7 bg-mint' : 'translate-x-0 bg-text-3'}`} />
                 </button>
              </div>
 
              <div className={`transition-all duration-700 ease-in-out overflow-hidden ${splitEnabled ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0 pointer-events-none scale-95'}`}>
                 <div className="space-y-10">
                    <div>
-                      <label className="flex items-center justify-between mb-6 group-hover:text-slate-900 transition-colors">
-                        <span className="text-[11px] font-black uppercase tracking-[0.3em] text-slate-500">Distribution Strategy</span>
+                      <label className="flex items-center justify-between mb-6 group-hover:text-text transition-colors">
+                        <span className="text-[11px] font-black uppercase tracking-[0.3em] text-text-3">Distribution Strategy</span>
                         <Badge color={strategy === 'distributed' ? 'blue' : 'gray'}>{strategy}</Badge>
                       </label>
-                      <div className="flex p-2 bg-slate-200 rounded-2xl border border-slate-300 shadow-inner">
+                      <div className="flex p-2 bg-bg rounded-2xl border border-line">
                          {['distributed', 'concentrated'].map((val) => (
                            <button
                              key={val}
@@ -162,8 +160,8 @@ export default function JobSubmitForm() {
                              onClick={() => setStrategy(val)}
                              className={`flex-1 py-3 text-[11px] font-black uppercase tracking-widest rounded-xl transition-all ${
                                strategy === val 
-                               ? 'bg-white text-slate-900 shadow-sm border border-slate-200' 
-                               : 'text-slate-500 hover:text-slate-700'
+                               ? 'bg-surface-2 text-text border border-line' 
+                               : 'text-text-3 hover:text-text'
                              }`}
                            >
                              {val}
@@ -174,8 +172,8 @@ export default function JobSubmitForm() {
 
                    <div>
                       <label className="flex items-center justify-between mb-6">
-                        <span className="text-[11px] font-black uppercase tracking-[0.3em] text-slate-500">Target Shards</span>
-                        <span className="text-[11px] font-mono text-primary font-black tracking-tighter">{numChunks} CLUSTERS</span>
+                        <span className="text-[11px] font-black uppercase tracking-[0.3em] text-text-3">Target Shards</span>
+                        <span className="text-[11px] font-mono text-mint font-black tracking-tighter">{numChunks} CLUSTERS</span>
                       </label>
                       <div className="grid grid-cols-4 gap-4">
                          {[2, 4, 8, 16].map((n) => (
@@ -185,8 +183,8 @@ export default function JobSubmitForm() {
                              onClick={() => setNumChunks(n)}
                              className={`h-14 rounded-2xl text-[13px] font-black transition-all border-2 ${
                                numChunks === n 
-                               ? 'border-primary/50 bg-primary/10 text-primary shadow-sm' 
-                               : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'
+                               ? 'border-mint bg-surface-2 text-mint' 
+                               : 'border-line bg-bg text-text-3 hover:text-text'
                              }`}
                            >
                              {n}
@@ -199,50 +197,50 @@ export default function JobSubmitForm() {
           </div>
 
           {/* Section: Advanced Settings Toggle */}
-          <div className="border border-slate-200 rounded-3xl bg-slate-50 overflow-hidden transition-all duration-500 group">
+          <div className="border border-line rounded-3xl bg-surface overflow-hidden transition-all duration-500 group">
              <button
                type="button"
                onClick={() => setAdvOpen(!advOpen)}
-               className="w-full flex items-center justify-between p-6 hover:bg-slate-100 transition-colors outline-none"
+               className="w-full flex items-center justify-between p-6 hover:bg-surface-2 transition-colors outline-none"
              >
                <div className="flex items-center gap-4">
-                  <Cog6ToothIcon className={`w-5 h-5 ${advOpen ? 'text-primary-orange' : 'text-slate-500'}`} />
-                  <span className="text-[12px] font-black uppercase tracking-[0.4em] text-slate-500 group-hover:text-slate-700 transition-colors">Advanced Orchestration</span>
+                  <Cog6ToothIcon className={`w-5 h-5 ${advOpen ? 'text-orange' : 'text-text-3'}`} />
+                  <span className="text-[12px] font-black uppercase tracking-[0.4em] text-text-2 group-hover:text-text transition-colors">Advanced Orchestration</span>
                </div>
-               <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-500 ${advOpen ? 'bg-primary-orange/10 rotate-180 shadow-inner' : 'bg-slate-200'}`}>
-                 <ChevronDownIcon className={`w-5 h-5 ${advOpen ? 'text-primary-orange' : 'text-slate-500'}`} />
+               <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-500 ${advOpen ? 'bg-surface-2 rotate-180' : 'bg-bg'}`}>
+                 <ChevronDownIcon className={`w-5 h-5 ${advOpen ? 'text-orange' : 'text-text-3'}`} />
                </div>
              </button>
              
-             <div className={`transition-all duration-700 ease-in-out ${advOpen ? 'max-h-[600px] opacity-100 border-t border-slate-200' : 'max-h-0 opacity-0 pointer-events-none'}`}>
+             <div className={`transition-all duration-700 ease-in-out ${advOpen ? 'max-h-[600px] opacity-100 border-t border-line' : 'max-h-0 opacity-0 pointer-events-none'}`}>
                 <div className="p-10 grid grid-cols-1 md:grid-cols-2 gap-10">
                    <div>
-                      <label className="block text-[11px] font-black uppercase tracking-[0.3em] text-slate-500 mb-6 px-1">Timeout Policy (sec)</label>
+                      <label className="block text-[11px] font-black uppercase tracking-[0.3em] text-text-3 mb-6 px-1">Timeout Policy (sec)</label>
                       <input
                         type="number"
                         value={timeout}
                         onChange={(e) => setTimeoutVal(Number(e.target.value))}
-                        className="w-full bg-white border border-slate-200 rounded-2xl px-5 py-4 text-sm text-slate-900 focus:outline-none focus:border-primary-orange/30 transition-all font-mono shadow-sm"
+                        className="w-full bg-bg border border-line rounded-2xl px-5 py-4 text-sm text-text focus:outline-none focus:border-mint transition-all font-mono"
                       />
                    </div>
                    <div className="flex items-end">
                       <div className="w-full">
-                        <label className="block text-[11px] font-black uppercase tracking-[0.3em] text-slate-500 mb-6 px-1">GPU Acceleration</label>
+                        <label className="block text-[11px] font-black uppercase tracking-[0.3em] text-text-3 mb-6 px-1">GPU Acceleration</label>
                         <button
                           type="button"
                           onClick={() => setGpu(!gpu)}
-                          className={`w-full h-[56px] rounded-2xl border-2 flex items-center justify-between px-6 transition-all ${gpu ? 'bg-primary-orange/10 border-primary-orange/30 text-primary-orange shadow-sm' : 'bg-white border-slate-200 text-slate-500 hover:border-slate-300'}`}
+                          className={`w-full h-[56px] rounded-2xl border-2 flex items-center justify-between px-6 transition-all ${gpu ? 'bg-surface-2 border-orange text-orange' : 'bg-bg border-line text-text-3 hover:text-text'}`}
                         >
                            <span className="text-[13px] font-black uppercase tracking-widest">Enable Compute</span>
-                           {gpu ? <CheckCircleIcon className="w-5 h-5" /> : <div className="w-5 h-5 rounded-full border-2 border-slate-300" />}
+                           {gpu ? <CheckCircleIcon className="w-5 h-5" /> : <div className="w-5 h-5 rounded-full border-2 border-line" />}
                         </button>
                       </div>
                    </div>
                    <div className="md:col-span-2">
-                      <label className="block text-[11px] font-black uppercase tracking-[0.3em] text-slate-500 mb-6 px-1">Runtime Environment Inject (JSON)</label>
+                      <label className="block text-[11px] font-black uppercase tracking-[0.3em] text-text-3 mb-6 px-1">Runtime Environment Inject (JSON)</label>
                       <textarea
                         placeholder='{"ENV_VAR": "value"}'
-                        className="w-full bg-white border border-slate-200 rounded-2xl px-6 py-5 text-[13px] text-slate-900 font-mono focus:outline-none focus:border-primary-orange/30 resize-none h-28 italic scrollbar-hide shadow-sm"
+                        className="w-full bg-bg border border-line rounded-2xl px-6 py-5 text-[13px] text-text placeholder-text-3 font-mono focus:outline-none focus:border-mint resize-none h-28 italic scrollbar-hide"
                       />
                    </div>
                 </div>
@@ -253,10 +251,9 @@ export default function JobSubmitForm() {
         {/* Sidebar: Status and Live Previews */}
         <div className="space-y-8 lg:sticky lg:top-28 self-start">
            {/* Submission Protocol Infographic */}
-            <div className="bg-slate-50 border border-slate-200 rounded-[2.5rem] p-8 shadow-sm relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 blur-[50px] rounded-full -mr-16 -mt-16" />
-              <h3 className="text-[13px] font-black text-slate-900 mb-8 flex items-center gap-4 uppercase tracking-[0.2em]">
-                <span className="w-2 h-2 rounded-full bg-primary shadow-[0_0_10px_#30A0E0] animate-pulse"/>
+            <div className="bg-surface border border-line rounded-[2.5rem] p-8 relative overflow-hidden group">
+              <h3 className="text-[13px] font-black text-text mb-8 flex items-center gap-4 uppercase tracking-[0.2em]">
+                <span className="w-2 h-2 rounded-full bg-mint" />
                 Protocol
               </h3>
               <div className="space-y-6">
@@ -267,10 +264,10 @@ export default function JobSubmitForm() {
                   'Encrypted output retrieval',
                 ].map((step, i) => (
                   <div key={i} className="flex gap-4 items-start group/step">
-                    <div className="w-7 h-7 rounded-xl bg-white border border-slate-200 text-slate-500 text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5 group-hover/step:border-primary/50 group-hover/step:text-primary transition-all shadow-sm">
+                    <div className="w-7 h-7 rounded-xl bg-bg border border-line text-text-2 text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5">
                       0{i + 1}
                     </div>
-                    <p className="text-[13px] text-slate-500 font-bold leading-relaxed group-hover/step:text-slate-700 transition-colors uppercase tracking-tight">
+                    <p className="text-[13px] text-text-2 font-bold leading-relaxed uppercase tracking-tight">
                       {step}
                     </p>
                   </div>
@@ -281,7 +278,7 @@ export default function JobSubmitForm() {
            {/* Dockerfile Preview */}
            <div className="space-y-4">
               <div className="flex items-center justify-between px-2">
-                 <p className="text-[11px] font-black text-slate-500 uppercase tracking-[0.3em]">Runtime Config</p>
+                 <p className="text-[11px] font-black text-text-3 uppercase tracking-[0.3em]">Runtime Config</p>
                  <Badge color="gray">Dockerfile</Badge>
               </div>
               <CodeBlock code={DOCKERFILE_TEMPLATE} language="dockerfile" />
@@ -290,7 +287,7 @@ export default function JobSubmitForm() {
            {/* Shard Mapper Preview (Visible only when splitting is enabled) */}
             <div className={`space-y-4 transition-all duration-700 ${splitEnabled ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}>
               <div className="flex items-center justify-between px-2">
-                 <p className="text-[11px] font-black text-primary uppercase tracking-[0.3em]">Shard Mapper</p>
+                 <p className="text-[11px] font-black text-mint uppercase tracking-[0.3em]">Shard Mapper</p>
                  <Badge color="blue">vGrid4</Badge>
               </div>
               <CodeBlock code={SPLIT_VARS_TEMPLATE} language="python" />
@@ -302,10 +299,9 @@ export default function JobSubmitForm() {
                 type="submit"
                 variant="primary"
                 disabled={isPending || !image}
-                className="w-full h-[72px] !rounded-[2rem] !text-[16px] !font-black uppercase tracking-[0.25em] !shadow-none hover:!shadow-none active:!scale-95 group relative overflow-hidden"
+                className="w-full h-[64px] !justify-center !text-[16px] !font-semibold"
               >
-                <div className="absolute inset-0 bg-primary group-hover:scale-110 transition-transform duration-700" />
-                <div className="relative z-10 flex items-center justify-center gap-4 text-white">
+                <div className="flex items-center justify-center gap-3 text-invert-text">
                   {isPending ? (
                     <>
                       <Spinner size="sm" />
@@ -314,14 +310,14 @@ export default function JobSubmitForm() {
                   ) : (
                     <>
                       Dispatch
-                      <ChevronRightIcon className="w-5 h-5 group-hover:translate-x-2 transition-transform duration-500" />
+                      <ChevronRightIcon className="w-5 h-5" />
                     </>
                   )}
                 </div>
               </Button>
-              <div className="flex items-center justify-center gap-3 mt-6 text-slate-500">
+              <div className="flex items-center justify-center gap-3 mt-6 text-text-3">
                 <ShieldCheckIcon className="w-4 h-4" />
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] opacity-60">Verified Cluster Node v4.2</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em]">Verified Cluster Node v4.2</p>
               </div>
            </div>
         </div>
