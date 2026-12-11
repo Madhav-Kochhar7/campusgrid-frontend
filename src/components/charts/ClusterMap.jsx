@@ -1,280 +1,212 @@
-import React, { useMemo } from 'react';
-import { motion } from 'framer-motion';
+import React, { useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
+import { Meter } from '../ui/index'
 
-const CENTER_X = 400;
-const CENTER_Y = 225;
-const RADIUS = 145;
+const CENTER_X = 400
+const CENTER_Y = 240
+const RADIUS = 155
 
 export default function ClusterMap({ nodes, jobs }) {
-  // Generate fixed positions for nodes based on a balanced circular layout
-  const activeNodes = useMemo(() => {
-    if (!nodes) return [];
-    return nodes.map((node, i) => {
-      const angle = (i / Math.max(nodes.length, 1)) * Math.PI * 2;
-      const cx = CENTER_X + Math.cos(angle) * RADIUS;
-      const cy = CENTER_Y + Math.sin(angle) * RADIUS;
-      const cpuUsage = node.cpu_usage || Math.floor(Math.random() * 60 + 20);
-      const ramUsage = node.ram_usage || Math.floor(Math.random() * 80 + 10);
-      return { ...node, cx, cy, cpuUsage, ramUsage };
-    });
-  }, [nodes]);
+  const [selectedNodeId, setSelectedNodeId] = useState(null)
 
-  // Map active jobs to packets travelling between orchestrator and worker nodes
+  const activeNodes = useMemo(() => {
+    if (!nodes) return []
+    return nodes.map((node, i) => {
+      const angle = (i / Math.max(nodes.length, 1)) * Math.PI * 2 - Math.PI / 2
+      const cx = CENTER_X + Math.cos(angle) * RADIUS
+      const cy = CENTER_Y + Math.sin(angle) * RADIUS
+      const cpuUsage = node.cpu_usage ?? 0
+      const ramUsage = node.ram_usage ?? 0
+      const isOnline = node.status !== 'offline'
+      return { ...node, cx, cy, cpuUsage, ramUsage, isOnline }
+    })
+  }, [nodes])
+
   const packets = useMemo(() => {
-    if (!jobs || !activeNodes.length) return [];
+    if (!jobs || !activeNodes.length) return []
     return jobs
       .filter((j) => j.status === 'running' || j.status === 'dispatched')
-      .map((job) => {
-        const targetNode = activeNodes.find((n) => n.id === job.node_id) || activeNodes[0];
+      .map((job, idx) => {
+        const targetNode =
+          activeNodes.find((n) => n.id === job.node_id) ||
+          activeNodes[idx % activeNodes.length]
         return {
           id: job.id,
+          nodeId: targetNode.id,
           startX: CENTER_X,
           startY: CENTER_Y,
           endX: targetNode.cx,
           endY: targetNode.cy,
-        };
-      });
-  }, [jobs, activeNodes]);
+        }
+      })
+  }, [jobs, activeNodes])
+
+  const activeNodeIds = useMemo(
+    () => new Set(packets.map((p) => p.nodeId)),
+    [packets]
+  )
+
+  const selectedNode = useMemo(
+    () => activeNodes.find((n) => n.id === selectedNodeId) || null,
+    [activeNodes, selectedNodeId]
+  )
+
+  const onlineCount = activeNodes.filter((n) => n.isOnline).length
 
   return (
-    <div className="fixed inset-0 w-full h-full bg-[#F8FAFC] pointer-events-none z-0 overflow-hidden flex items-center justify-center">
-      {/* Background ambient glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[#3B82F6]/5 blur-[120px] rounded-full pointer-events-none" />
-
-      {/* Subtle Grid Pattern */}
-      <div
-        className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.05]"
-        style={{
-          backgroundImage: `
-            linear-gradient(to right, #000000 1px, transparent 1px),
-            linear-gradient(to bottom, #000000 1px, transparent 1px)
-          `,
-          backgroundSize: '40px 40px',
-        }}
-      />
-
-      {/* Soft vignette to fade out edges */}
-      <div
-        className="absolute inset-0 w-full h-full pointer-events-none"
-        style={{
-          background: 'radial-gradient(circle, transparent 20%, #F8FAFC 100%)',
-        }}
-      />
-
-      {/* Unified Vector Cluster Map: Nodes, Packets & Telemetry Cards */}
-      <svg
-        className="absolute inset-0 w-full h-full pointer-events-none"
-        viewBox="0 0 800 460"
-        preserveAspectRatio="xMidYMid meet"
-      >
-        <defs>
-          {/* Soft drop shadow for node cards */}
-          <filter id="nodeCardShadow" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.08" />
-          </filter>
-        </defs>
-
-        {/* Central Orchestrator Node (Compact & Balanced) */}
-        <g>
-          <circle
-            cx={CENTER_X}
-            cy={CENTER_Y}
-            r="20"
-            fill="rgba(59, 130, 246, 0.05)"
-            stroke="#3B82F6"
-            strokeWidth="1"
-            strokeDasharray="3 3"
-            className="animate-[spin_10s_linear_infinite]"
-            style={{ transformOrigin: `${CENTER_X}px ${CENTER_Y}px` }}
-          />
-          <circle
-            cx={CENTER_X}
-            cy={CENTER_Y}
-            r="12"
-            fill="rgba(59, 130, 246, 0.12)"
-            stroke="#3B82F6"
-            strokeWidth="1.5"
-          />
-          <circle cx={CENTER_X} cy={CENTER_Y} r="3.5" fill="#3B82F6" className="animate-pulse" />
-        </g>
-
-        {/* Dynamic Job Packets along Curved Paths */}
-        {packets.map((packet, idx) => {
-          const midX = (packet.startX + packet.endX) / 2;
-          const midY = (packet.startY + packet.endY) / 2 - 30;
-          const pathD = `M ${packet.startX} ${packet.startY} Q ${midX} ${midY} ${packet.endX} ${packet.endY}`;
-
-          return (
-            <g key={packet.id}>
-              {/* Underlying trajectory guide line */}
-              <path
-                d={pathD}
-                fill="none"
-                stroke="rgba(255, 127, 80, 0.22)"
-                strokeWidth="1.2"
-                strokeDasharray="3 3"
-              />
-
-              {/* Animated data packet */}
-              <motion.circle
-                r="3.5"
-                fill="#FF7F50"
-                style={{
-                  offsetPath: `path('${pathD}')`,
-                  filter: 'drop-shadow(0 0 5px #FF7F50)',
-                }}
-                initial={{ offsetDistance: '0%' }}
-                animate={{ offsetDistance: '100%' }}
-                transition={{
-                  duration: 2 + (idx % 2),
-                  repeat: Infinity,
-                  ease: 'linear',
-                  delay: idx * 0.25,
-                }}
-              />
-            </g>
-          );
-        })}
-
-        {/* Compute Nodes & Directly-Attached Compact Telemetry Cards */}
-        {activeNodes.map((node) => (
-          <g key={node.id}>
-            {/* Radial Line connecting to Orchestrator */}
-            <line
-              x1={CENTER_X}
-              y1={CENTER_Y}
-              x2={node.cx}
-              y2={node.cy}
-              stroke="rgba(59, 130, 246, 0.12)"
-              strokeWidth="1"
-              strokeDasharray="3 3"
-            />
-
-            {/* Compact Node Concentric Rings */}
-            <circle
-              cx={node.cx}
-              cy={node.cy}
-              r="14"
-              fill="rgba(59, 130, 246, 0.04)"
-              stroke="#3B82F6"
-              strokeWidth="0.8"
-              strokeDasharray="2.5 2.5"
-              className="animate-[spin_15s_linear_infinite]"
-              style={{ transformOrigin: `${node.cx}px ${node.cy}px` }}
-            />
-            <circle cx={node.cx} cy={node.cy} r="9" fill="#FFFFFF" stroke="#3B82F6" strokeWidth="1.5" />
-            <circle cx={node.cx} cy={node.cy} r="2.5" fill="#3B82F6" className="animate-pulse" />
-
-            {/* Delicate Connector Pin linking circle to preview box */}
-            <line
-              x1={node.cx}
-              y1={node.cy + 9}
-              x2={node.cx}
-              y2={node.cy + 16}
-              stroke="#94A3B8"
-              strokeWidth="0.8"
-              strokeDasharray="1.5 1.5"
-              opacity="0.8"
-            />
-
-            {/* Sleek, Compact CPU/RAM Telemetry Preview Box (72x44) */}
-            <g transform={`translate(${node.cx - 36}, ${node.cy + 16})`}>
-              {/* Card Container */}
-              <rect
-                width="72"
-                height="44"
-                rx="8"
-                fill="#FFFFFF"
-                fillOpacity="0.96"
-                stroke="#E2E8F0"
-                strokeWidth="0.9"
-                filter="url(#nodeCardShadow)"
-              />
-
-              {/* Node ID Header */}
-              <text
-                x="36"
-                y="13"
-                textAnchor="middle"
-                fill="#2563EB"
-                fontSize="8.5"
-                fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
-                fontWeight="800"
-                letterSpacing="-0.02em"
-              >
-                {node.id.slice(0, 8)}
-              </text>
-
-              {/* Subtle Divider */}
-              <line x1="8" y1="17" x2="64" y2="17" stroke="#F1F5F9" strokeWidth="0.8" />
-
-              {/* CPU Usage Label & Meter */}
-              <text
-                x="8"
-                y="26"
-                fill="#64748B"
-                fontSize="7"
-                fontFamily="system-ui, -apple-system, sans-serif"
-                fontWeight="900"
-              >
-                CPU
-              </text>
-              <rect x="25" y="21" width="39" height="4" rx="2" fill="#F1F5F9" />
-              <rect
-                x="25"
-                y="21"
-                width={(39 * Math.min(node.cpuUsage, 100)) / 100}
-                height="4"
-                rx="2"
-                fill="#3B82F6"
-              />
-
-              {/* RAM Usage Label & Meter */}
-              <text
-                x="8"
-                y="37"
-                fill="#64748B"
-                fontSize="7"
-                fontFamily="system-ui, -apple-system, sans-serif"
-                fontWeight="900"
-              >
-                RAM
-              </text>
-              <rect x="25" y="32" width="39" height="4" rx="2" fill="#F1F5F9" />
-              <rect
-                x="25"
-                y="32"
-                width={(39 * Math.min(node.ramUsage, 100)) / 100}
-                height="4"
-                rx="2"
-                fill="#FF7F50"
-              />
-            </g>
-          </g>
-        ))}
-      </svg>
-
-      {/* Floating Network Telemetry Summary (Positioned above bottom activity bar) */}
-      <div className="absolute bottom-28 right-8 bg-white/90 border border-slate-200 p-4 rounded-2xl backdrop-blur-md shadow-sm z-10 pointer-events-auto">
-        <h4 className="text-[10px] text-slate-500 font-black tracking-[0.25em] uppercase mb-2">
-          Live Grid Telemetry
-        </h4>
-        <div className="flex items-center gap-5">
-          <div>
-            <div className="text-2xl text-slate-900 font-black tracking-tight">{activeNodes.length}</div>
-            <div className="text-[9px] text-primary font-bold uppercase tracking-wider mt-0.5">
-              Nodes Online
-            </div>
-          </div>
-          <div className="w-px h-7 bg-slate-200" />
-          <div>
-            <div className="text-2xl text-primary-orange font-black tracking-tight">{packets.length}</div>
-            <div className="text-[9px] text-primary-orange font-bold uppercase tracking-wider mt-0.5">
-              Active Packets
-            </div>
-          </div>
+    <div className="flex flex-col h-full min-h-[480px] bg-bg">
+      {/* Cell Header */}
+      <div className="flex items-center justify-between px-6 md:px-10 py-5 border-b border-line">
+        <h2 className="cg-panel-title text-text">Cluster topology</h2>
+        <div className="flex items-center gap-4 text-[13px] text-text-3 tabular-nums">
+          <span className="inline-flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-mint" aria-hidden="true" />
+            <span>{onlineCount} online</span>
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-orange" aria-hidden="true" />
+            <span>{packets.length} active</span>
+          </span>
         </div>
       </div>
+
+      {/* Graph Canvas (nothing overlaps the graph) */}
+      <div className="relative flex-1 min-h-[380px] flex items-center justify-center px-4 py-6">
+        <svg
+          className="w-full h-full max-h-[420px]"
+          viewBox="0 0 800 480"
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label="CampusGrid compute node topology"
+        >
+          {/* Idle edges: 1px --line */}
+          {activeNodes.map((node) => {
+            const isActive = activeNodeIds.has(node.id)
+            if (isActive) return null
+            return (
+              <line
+                key={`edge-${node.id}`}
+                x1={CENTER_X}
+                y1={CENTER_Y}
+                x2={node.cx}
+                y2={node.cy}
+                stroke="var(--line)"
+                strokeWidth="1"
+              />
+            )
+          })}
+
+          {/* Active edges: --orange dashed + moving packets */}
+          {packets.map((packet, idx) => {
+            const pathD = `M ${packet.startX} ${packet.startY} L ${packet.endX} ${packet.endY}`
+            return (
+              <g key={`packet-${packet.id}`}>
+                <path
+                  d={pathD}
+                  fill="none"
+                  stroke="var(--orange)"
+                  strokeWidth="1"
+                  strokeDasharray="4 4"
+                />
+                <motion.circle
+                  r="3.5"
+                  fill="var(--orange)"
+                  style={{ offsetPath: `path('${pathD}')` }}
+                  initial={{ offsetDistance: '0%' }}
+                  animate={{ offsetDistance: '100%' }}
+                  transition={{
+                    duration: 2 + (idx % 2) * 0.5,
+                    repeat: Infinity,
+                    ease: 'linear',
+                    delay: idx * 0.25,
+                  }}
+                />
+              </g>
+            )
+          })}
+
+          {/* Central Orchestrator */}
+          <g>
+            <circle cx={CENTER_X} cy={CENTER_Y} r="7" fill="var(--blue)" />
+            <text
+              x={CENTER_X}
+              y={CENTER_Y + 22}
+              textAnchor="middle"
+              fill="var(--text-3)"
+              fontSize="12"
+              fontFamily="Inter Tight, Inter, sans-serif"
+            >
+              Orchestrator
+            </text>
+          </g>
+
+          {/* Compute Nodes: 12px circle (r=6), --mint online, --text-3 offline, name label */}
+          {activeNodes.map((node) => {
+            const isSelected = selectedNodeId === node.id
+            return (
+              <g
+                key={node.id}
+                className="cursor-pointer"
+                onClick={() => setSelectedNodeId(isSelected ? null : node.id)}
+                onMouseEnter={() => setSelectedNodeId(node.id)}
+                onMouseLeave={() => setSelectedNodeId(null)}
+              >
+                {/* Invisible hit target for easy hover/click */}
+                <circle cx={node.cx} cy={node.cy} r="22" fill="transparent" />
+                {isSelected && (
+                  <circle
+                    cx={node.cx}
+                    cy={node.cy}
+                    r="11"
+                    fill="none"
+                    stroke="var(--text)"
+                    strokeWidth="1"
+                  />
+                )}
+                <circle
+                  cx={node.cx}
+                  cy={node.cy}
+                  r="6"
+                  fill={node.isOnline ? 'var(--mint)' : 'var(--text-3)'}
+                />
+                <text
+                  x={node.cx}
+                  y={node.cy + 22}
+                  textAnchor="middle"
+                  fill={isSelected ? 'var(--text)' : 'var(--text-2)'}
+                  fontSize="12"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {node.id}
+                </text>
+              </g>
+            )
+          })}
+        </svg>
+
+        {/* Square --surface + 1px --line tooltip on hover/click */}
+        {selectedNode && (
+          <div className="absolute bottom-4 right-4 w-64 bg-surface border border-line rounded-none p-4 z-20">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-line">
+              <span className="font-mono text-[13px] text-text truncate">
+                {selectedNode.id}
+              </span>
+              <span className="text-[12px] text-text-3">
+                {selectedNode.isOnline ? 'Online' : 'Offline'}
+              </span>
+            </div>
+            <div className="pt-3 space-y-2.5">
+              <Meter label="CPU" value={selectedNode.cpuUsage} />
+              <Meter label="RAM" value={selectedNode.ramUsage} />
+              {selectedNode.gpu && (
+                <p className="text-[12px] text-text-3 truncate pt-1">
+                  {selectedNode.gpu}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
-  );
+  )
 }
