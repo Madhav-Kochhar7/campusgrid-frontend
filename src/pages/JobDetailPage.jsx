@@ -11,7 +11,7 @@
  */
 
 import React from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { ArrowLeft, HardDrive, Cpu, Clock, TerminalSquare, AlertTriangle, Download, AlignLeft, Activity } from 'lucide-react'
 import { useJob } from '../hooks/useJobs'
 import { useJobSocket } from '../hooks/useJobSocket'
@@ -165,7 +165,7 @@ export default function JobDetailPage() {
         </div>
         <h2 className="text-slate-900 text-xl font-black mb-3 uppercase tracking-tight">Access Denied</h2>
         <p className="text-slate-500 text-[13px] font-medium mb-10 px-10">This workload identifier does not exist or has been purged from the core grid.</p>
-        <Link to="/dashboard">
+        <Link to="/overview">
           <Button variant="default" className="!rounded-full px-8 uppercase font-black tracking-widest text-[11px]">Back to Grid</Button>
         </Link>
       </div>
@@ -181,7 +181,7 @@ export default function JobDetailPage() {
       className="space-y-8 max-w-6xl mx-auto pb-12"
     >
       <Link
-        to="/dashboard"
+        to="/overview"
         className="inline-flex items-center gap-3 text-[11px] text-slate-500 hover:text-slate-900 transition-all mb-2 font-black uppercase tracking-[0.3em] group"
       >
         <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
