@@ -1,120 +1,197 @@
-/**
- * Core UI Component Library
- * =========================
- * A collection of highly reusable, atomic UI primitives designed 
- * for a premium dark-mode dashboard experience.
- * 
- * Design Principles:
- * - Glassmorphism: Subtle borders and background-blur effects.
- * - Performance: Minimal re-renders through prop-drilling avoidance.
- * - Branding: Consistent use of 'primary-blue' and 'accent-pink' tokens.
- */
-
 import React, { useState } from 'react'
 
-/**
- * Centered loading indicator with CSS-only animation.
- * @param {'sm' | 'md' | 'lg'} size - Standardized scaling.
- */
 export function Spinner({ size = 'md' }) {
-  const s = size === 'sm' ? 'w-4 h-4 border-[2px]' : size === 'lg' ? 'w-8 h-8 border-4' : 'w-6 h-6 border-[3px]'
-  return (
-    <div className={`${s} border-white/10 border-t-primary rounded-full animate-spin`} />
-  )
+  const s =
+    size === 'sm'
+      ? 'w-4 h-4 border-2'
+      : size === 'lg'
+        ? 'w-8 h-8 border-2'
+        : 'w-6 h-6 border-2'
+  return <div className={`${s} border-line border-t-mint rounded-full animate-spin`} />
 }
 
-/**
- * Standard content container with hover interaction.
- */
 export function Card({ children, className = '' }) {
   return (
-    <div className={`bg-bg-card border border-border-DEFAULT rounded-xl p-5 shadow-lg group hover:border-border-accent transition-all duration-300 ${className}`}>
+    <div className={`bg-bg border border-line rounded-none p-6 ${className}`}>
       {children}
     </div>
   )
 }
 
 /**
- * Polymorphic Button component with multiple visual states.
- * 
- * @param {'default' | 'primary' | 'danger' | 'ghost'} variant - Controls the color palette.
- * @param {'sm' | 'md' | 'lg'} size - Controls padding and font size.
+ * Pill button following design.md Section 7:
+ * 40px high, pill, label left and optional icon right.
+ * Variants: secondary (default, --surface), tertiary (transparent + --line),
+ * primary (white fill, dark text), danger/destructive (transparent, --red text & border), ghost.
  */
-export function Button({ children, onClick, disabled, variant = 'default', size = 'md', className = '', type = 'button' }) {
-  const base = 'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all focus:outline-none focus:ring-2 focus:ring-primary-blue/50 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]'
-  const sizes = { sm: 'px-3 py-1.5 text-xs', md: 'px-4 py-2 text-sm', lg: 'px-6 py-3 text-base' }
-  const variants = {
-    // Semi-transparent glass style
-    default: 'bg-bg-card border border-border-DEFAULT text-text-primary hover:border-primary hover:text-white',
-    // High-contrast primary action
-    primary: 'bg-primary/20 text-primary hover:bg-primary/30 border border-primary/50 shadow-[0_0_20px_rgba(57,255,20,0.15)]',
-    // Destructive feedback
-    danger:  'bg-black border border-primary-red/50 text-primary-red hover:bg-primary-red/10',
-    // Minimalist text link
-    ghost:   'text-text-secondary hover:text-text-primary hover:bg-bg-hover',
+export function Button({
+  children,
+  onClick,
+  disabled,
+  variant = 'secondary',
+  size = 'md',
+  className = '',
+  type = 'button',
+  icon,
+}) {
+  const base =
+    'inline-flex items-center justify-between gap-3 rounded-full font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-mint disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap'
+  const sizes = {
+    sm: 'h-10 px-4 text-[14px]',
+    md: 'h-10 px-5 text-[14px]',
+    lg: 'h-10 px-6 text-[15px]',
   }
+  const variants = {
+    default: 'bg-surface text-text hover:bg-surface-2',
+    secondary: 'bg-surface text-text hover:bg-surface-2',
+    tertiary: 'bg-transparent border border-line text-text hover:bg-surface',
+    primary: 'bg-invert-bg text-invert-text hover:opacity-90',
+    danger: 'bg-transparent border border-red text-red hover:bg-surface',
+    destructive: 'bg-transparent border border-red text-red hover:bg-surface',
+    ghost: 'bg-transparent text-text-2 hover:text-text hover:bg-surface',
+  }
+
   return (
     <button
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`${base} ${sizes[size]} ${variants[variant] || variants.default} ${className}`}
+      className={`${base} ${sizes[size] || sizes.md} ${variants[variant] || variants.secondary} ${className}`}
+    >
+      <span>{children}</span>
+      {icon && <span className="shrink-0 w-4 h-4 flex items-center justify-center">{icon}</span>}
+    </button>
+  )
+}
+
+export function Chip({ children, active = false, onClick, className = '' }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex items-center h-[34px] px-4 rounded-full text-[14px] font-medium transition-colors duration-150 whitespace-nowrap ${
+        active
+          ? 'bg-invert-bg text-invert-text border border-invert-bg'
+          : 'bg-transparent border border-line text-text-3 hover:text-text hover:bg-surface'
+      } ${className}`}
     >
       {children}
     </button>
   )
 }
 
-/**
- * Animated row placeholder for table data fetching states.
- */
+export function Meter({ value = 0, label, showPercent = true, className = '' }) {
+  const clamped = Math.max(0, Math.min(100, Math.round(value)))
+  const fillColor =
+    clamped >= 90 ? 'bg-red' : clamped >= 75 ? 'bg-orange' : 'bg-mint'
+
+  return (
+    <div className={`flex items-center gap-3 ${className}`}>
+      {label && <span className="text-[12px] text-text-3 w-9 shrink-0">{label}</span>}
+      <div className="flex-1 h-1 bg-line overflow-hidden rounded-none">
+        <div
+          className={`h-full ${fillColor} transition-colors duration-150`}
+          style={{ width: `${clamped}%` }}
+        />
+      </div>
+      {showPercent && (
+        <span className="text-[12px] text-text-2 tabular-nums w-9 text-right shrink-0">
+          {clamped}%
+        </span>
+      )}
+    </div>
+  )
+}
+
+export function MetricCell({
+  label,
+  value,
+  dotColor,
+  subtext,
+  sparkline,
+  className = '',
+}) {
+  return (
+    <div className={`cg-cell flex flex-col justify-between min-h-[128px] ${className}`}>
+      <div className="flex items-center gap-2">
+        {dotColor && <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} aria-hidden="true" />}
+        <span className="text-[14px] text-text-3 font-medium">{label}</span>
+      </div>
+
+      <div className="flex items-end justify-between gap-4 mt-4">
+        <div className="flex items-baseline gap-2.5">
+          <span className="cg-big-number text-text">{value ?? 0}</span>
+          {subtext && <span className="text-[13px] text-text-3">{subtext}</span>}
+        </div>
+        {sparkline && <div className="w-[72px] h-[32px] shrink-0">{sparkline}</div>}
+      </div>
+    </div>
+  )
+}
+
+export function HeroBand({
+  icon,
+  eyebrow,
+  lead,
+  rest,
+  compact = false,
+  className = '',
+}) {
+  return (
+    <section
+      className={`w-full border-b border-line cg-gutter ${
+        compact ? 'py-12' : 'py-24'
+      } ${className}`}
+    >
+      <div className="max-w-[1050px]">
+        <div className="flex items-center gap-2 text-[15px] text-text-2 mb-4">
+          {icon && <span className="w-4 h-4 text-text-2 flex items-center justify-center">{icon}</span>}
+          <span>{eyebrow}</span>
+        </div>
+        <h1 className="cg-display">
+          <span className="text-text">{lead}</span>{' '}
+          {rest && <span className="text-text-2">{rest}</span>}
+        </h1>
+      </div>
+    </section>
+  )
+}
+
 export function SkeletonRow({ cols = 5 }) {
   return (
-    <tr className="border-b border-border-DEFAULT/50 last:border-0 font-mono">
+    <tr className="border-b border-line h-[56px]">
       {Array.from({ length: cols }).map((_, i) => (
-        <td key={i} className="px-4 py-4">
-          <div className="h-4 bg-slate-200 rounded animate-pulse" style={{ width: `${60 + (i * 17) % 40}%` }} />
+        <td key={i} className="px-4 py-3">
+          <div
+            className="h-4 bg-surface rounded-none"
+            style={{ width: `${55 + ((i * 19) % 35)}%` }}
+          />
         </td>
       ))}
     </tr>
   )
 }
 
-/**
- * Full-screen / Full-width overlay for null data scenarios.
- */
 export function EmptyState({ icon, title, description, action }) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center animate-in fade-in zoom-in duration-500">
-      {icon && <div className="text-4xl mb-4 text-text-muted opacity-50">{icon}</div>}
-      <h3 className="text-text-primary text-lg font-bold mb-2">{title}</h3>
-      {description && <p className="text-text-secondary text-sm mb-6 max-w-xs">{description}</p>}
+    <div className="flex flex-col items-start justify-center py-8 gap-4">
+      {icon && <div className="text-text-3 w-5 h-5">{icon}</div>}
+      <p className="text-[15px] text-text-2">
+        {description || title}
+      </p>
       {action}
     </div>
   )
 }
 
-/**
- * Compact semantic labels for secondary metadata.
- */
-export function Badge({ children, color = 'gray' }) {
-  const colors = {
-    gray:   'bg-slate-100 text-slate-500 border border-slate-200',
-    blue:   'bg-primary/10 text-primary border border-primary/20',
-    green:  'bg-green-100 text-green-700 border border-green-200',
-    amber:  'bg-primary-orange/10 text-primary-orange border border-primary-orange/20',
-    purple: 'bg-slate-100 text-slate-500 border border-slate-200',
-  }
+export function Badge({ children }) {
   return (
-    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${colors[color] || colors.gray}`}>
+    <span className="inline-flex items-center h-6 px-2.5 rounded-full border border-line text-[12px] font-medium text-text-2">
       {children}
     </span>
   )
 }
 
-/**
- * Utility: Adds "Click to Copy" functionality with transient visual feedback.
- */
 export function CopyButton({ text }) {
   const [copied, setCopied] = useState(false)
   const copy = () => {
@@ -124,29 +201,23 @@ export function CopyButton({ text }) {
   }
   return (
     <button
+      type="button"
       onClick={copy}
-      className={`text-xs transition-all px-2.5 py-1 rounded border ${
-        copied ? 'text-primary border-primary/30 bg-primary/5' : 'text-text-muted border-transparent hover:text-text-primary hover:bg-bg-hover hover:border-border-DEFAULT'
-      }`}
+      className="h-8 px-3 rounded-full border border-line text-[12px] font-medium text-text-2 hover:text-text hover:bg-surface-2 transition-colors duration-150"
     >
-      {copied ? '✓ Copied' : 'Copy'}
+      {copied ? 'Copied' : 'Copy'}
     </button>
   )
 }
 
-/**
- * Code snippet renderer with syntax highlighting container and copy action.
- */
 export function CodeBlock({ code, language = '' }) {
   return (
-    <div className="relative bg-slate-100 rounded-xl border border-slate-200 overflow-hidden group shadow-sm">
-      {/* Header bar with meta-info and copy utility */}
-      <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-200 bg-slate-200">
-        <span className="text-[11px] text-text-muted font-bold tracking-widest uppercase">{language}</span>
+    <div className="border border-line rounded-none bg-bg overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-line bg-surface">
+        <span className="text-[12px] text-text-3 font-mono">{language || 'Code'}</span>
         <CopyButton text={code} />
       </div>
-      {/* Scrollable monospace viewport */}
-      <pre className="p-5 text-[13px] font-mono text-text-mono overflow-x-auto whitespace-pre leading-relaxed custom-scrollbar">
+      <pre className="p-5 text-[13px] font-mono text-text-2 overflow-x-auto whitespace-pre leading-relaxed">
         {code}
       </pre>
     </div>
