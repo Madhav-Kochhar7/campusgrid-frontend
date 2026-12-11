@@ -121,12 +121,12 @@ export function JobRow({ job, onRetry, onDelete }) {
           onCancel={() => setConfirmDelete(false)}
         />
       )}
-      <tr className="border-b border-border-DEFAULT hover:bg-slate-50 transition-all group animate-in fade-in duration-500">
+      <tr className="border-b border-line hover:bg-surface transition-colors duration-150 group">
         {/* Short ID with link to details */}
         <td className="px-5 py-5">
           <Link
             to={`/jobs/${job.id}`}
-            className="font-mono text-[14px] font-black tracking-tighter text-slate-900 hover:text-primary transition-colors"
+            className="font-mono text-[14px] font-medium text-text hover:text-mint transition-colors"
           >
             {job.id.slice(0, 8)}
           </Link>
@@ -134,10 +134,10 @@ export function JobRow({ job, onRetry, onDelete }) {
 
         {/* Image name and infrastructure info */}
         <td className="px-5 py-5 max-w-[200px]">
-          <p className="text-[14px] font-bold text-slate-900 truncate" title={job.image}>
+          <p className="text-[14px] font-mono text-text-2 truncate" title={job.image}>
             {job.image.split('/').pop()}
           </p>
-          <p className="text-[10px] text-text-muted font-bold uppercase tracking-[0.2em] mt-1.5 opacity-60">Docker Infrastructure</p>
+          <p className="text-[12px] text-text-3 mt-1">Docker container</p>
         </td>
 
         {/* Status Badge and optional Chunk Progress */}
@@ -226,18 +226,18 @@ export function JobTable({ jobs, loading, onRetry }) {
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-200 bg-white/40 backdrop-blur-sm">
+            <tr className="border-b border-line bg-bg">
               {['Job ID', 'Image', 'Status', 'Node', 'Created', ''].map((h) => (
                 <th
                   key={h}
-                  className="px-6 py-5 text-left text-[11px] font-black text-zinc-500 uppercase tracking-[0.3em]"
+                  className="px-5 py-4 text-left text-[13px] font-medium text-text-3"
                 >
                   {h}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200">
+          <tbody className="divide-y divide-line">
             {loading
               ? Array.from({ length: 5 }).map((_, i) => (
                 <SkeletonRow key={i} cols={6} />
