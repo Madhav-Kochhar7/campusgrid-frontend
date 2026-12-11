@@ -17,12 +17,12 @@ export default function SubmitJobPage() {
   return (
     <motion.div 
       initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-      className="space-y-8 pb-10"
+      className="space-y-8 py-10 cg-gutter max-w-6xl mx-auto"
     >
       {/* Page Header: Value Proposition and Service Description */}
-      <div className="border-b border-slate-200 pb-5">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Submit Job</h1>
-        <p className="text-[13px] text-slate-500 mt-2 max-w-2xl leading-relaxed">
+      <div className="border-b border-line pb-5">
+        <h1 className="text-2xl font-bold text-text tracking-tight">Submit Job</h1>
+        <p className="text-[13px] text-text-2 mt-2 max-w-2xl leading-relaxed">
           Your code will be packaged into a container and distributed to an available node in the campus grid. 
           For intensive tasks, enable parallel execution to split the workload across multiple physical machines.
         </p>
