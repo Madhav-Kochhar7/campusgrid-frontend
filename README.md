@@ -15,11 +15,10 @@ CampusGrid is a distributed campus compute operations and workload orchestration
 
 ## Tech Stack
 
-- **Framework:** React 18, Vite 5
-- **Routing & State:** React Router DOM v6, TanStack React Query v5
-- **Styling:** Tailwind CSS 3 with CSS custom properties (`Inter Tight`, `Inter`, `JetBrains Mono`)
+- **Framework:** React, Vite 
+- **Routing & State:** React Router DOM, TanStack React Query
+- **Styling:** Tailwind with CSS custom properties
 - **Charts & Motion:** Recharts, Framer Motion
-- **Icons:** Heroicons, Lucide React
 
 ## Getting Started
 
