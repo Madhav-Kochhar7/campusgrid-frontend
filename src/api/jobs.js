@@ -1,12 +1,59 @@
 import api from './axios'
-import { addMockJob, deleteMockJob, getMockJob, mergeRemoteJobs } from './mockData.js'
+import { getAvailableNodes } from './nodes'
+
+// In-memory session overlay for mutations against read-only /api/jobs.json
+let createdJobs = []
+const deletedJobIds = new Set()
 
 /**
- * Submits a new job configuration to the local mock store.
+ * Submits a new job configuration for the active browser session.
  */
 export const submitJob = async (payload) => {
   await new Promise((resolve) => setTimeout(resolve, 300))
-  const newJob = addMockJob(payload)
+
+  const nodes = await getAvailableNodes().catch(() => [])
+  const pool =
+    nodes.length > 0
+      ? nodes
+      : [{ id: 'node-alpha-01', hostname: 'cs-lab3-rig-01' }]
+  const assignedNode = pool[Math.floor(Math.random() * pool.length)]
+  const numChunks = payload.split_by?.num_chunks || null
+
+  const randomHex = () => Math.random().toString(16).substring(2, 6)
+  const id = `${randomHex()}${randomHex()}-${randomHex()}-4${randomHex().substring(0, 3)}-8${randomHex().substring(0, 3)}-${randomHex()}${randomHex()}`
+
+  const chunks = numChunks
+    ? Array.from({ length: numChunks }).map((_, idx) => ({
+        chunk_index: idx,
+        status: idx === 0 ? 'running' : 'pending',
+        node_id: pool[idx % pool.length].id,
+        params: { CHUNK_START: idx * 10000, CHUNK_END: (idx + 1) * 10000 },
+      }))
+    : []
+
+  const newJob = {
+    id,
+    image: payload.image || 'ubuntu:22.04',
+    status: 'running',
+    cpu: payload.cpu || 2,
+    memory: payload.memory || '4g',
+    gpu: Boolean(payload.gpu),
+    node_id: assignedNode.id,
+    created_at: new Date().toISOString(),
+    timeout_seconds: payload.timeout_seconds || 3600,
+    total_chunks: numChunks,
+    split_by: payload.split_by || null,
+    chunks,
+    logs: [
+      `[SCHEDULER] Job ${id.slice(0, 8)} accepted by orchestrator.`,
+      `[ROUTING] Allocated to active worker node: ${assignedNode.hostname} (${assignedNode.id})`,
+      `[CONTAINER] Pulling runtime container image: ${payload.image}`,
+      `[RESOURCE] Allocated ${payload.cpu || 2} CPU cores, ${payload.memory || '4g'} RAM (GPU: ${payload.gpu ? 'Enabled' : 'Disabled'})`,
+      `[EXEC] Process initialized with PID 14092. Streaming execution telemetry...`,
+    ],
+  }
+
+  createdJobs = [newJob, ...createdJobs]
   return {
     job_id: newJob.id,
     ...newJob,
@@ -14,12 +61,17 @@ export const submitJob = async (payload) => {
 }
 
 /**
- * Fetches the seed list of jobs via Axios (/api/jobs.json) and merges
- * local submissions and deletions persisted in browser localStorage.
+ * Fetches jobs from /api/jobs.json via Axios and applies in-session creates/deletes.
  */
 export const getJobs = async () => {
   const { data } = await api.get('/jobs.json')
-  return mergeRemoteJobs(data)
+  const remoteList = Array.isArray(data) ? data : []
+  const remoteIds = new Set(remoteList.map((j) => j.id))
+
+  return [
+    ...createdJobs.filter((j) => !remoteIds.has(j.id) && !deletedJobIds.has(j.id)),
+    ...remoteList.filter((j) => !deletedJobIds.has(j.id)),
+  ]
 }
 
 /**
@@ -27,7 +79,7 @@ export const getJobs = async () => {
  */
 export const getJob = async (id) => {
   const jobs = await getJobs()
-  const job = jobs.find((j) => j.id === id) || getMockJob(id)
+  const job = jobs.find((j) => j.id === id)
   if (!job) {
     throw new Error('Workload not found')
   }
@@ -43,18 +95,20 @@ export const getJobLogs = async (id) => {
 }
 
 /**
- * Deletes a job record from local storage.
+ * Marks a job deleted for the active session.
  */
 export const deleteJob = async (id) => {
   await new Promise((resolve) => setTimeout(resolve, 200))
-  return deleteMockJob(id)
+  deletedJobIds.add(id)
+  createdJobs = createdJobs.filter((j) => j.id !== id)
+  return { success: true }
 }
 
 /**
  * Generates a client-side downloadable artifact for the given job.
  */
 export const downloadResults = async (id) => {
-  const job = getMockJob(id)
+  const job = await getJob(id).catch(() => null)
   const content = `========================================
 CAMPUSGRID WORKLOAD ARTIFACT DOWNLOAD
 ========================================

@@ -17,11 +17,10 @@ jest.mock('../api/axios', () => ({
 describe('REST API services', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    localStorage.clear()
   })
 
   test('getAvailableNodes fetches nodes from /nodes.json via axios', async () => {
-    const mockNodes = [{ id: 'node-alpha-01', status: 'online' }]
+    const mockNodes = [{ id: 'node-alpha-01', hostname: 'cs-lab3-rig-01', status: 'online' }]
     api.get.mockResolvedValueOnce({ data: mockNodes })
 
     const nodes = await getAvailableNodes()
@@ -30,12 +29,17 @@ describe('REST API services', () => {
     expect(nodes).toEqual(mockNodes)
   })
 
-  test('getJobs fetches /jobs.json and merges locally submitted and deleted jobs', async () => {
+  test('getJobs fetches /jobs.json and applies in-session submit and delete', async () => {
+    const mockNodes = [{ id: 'node-alpha-01', hostname: 'cs-lab3-rig-01', status: 'online' }]
     const seedJobs = [
       { id: 'seed-1', image: 'python:3.11', status: 'done', logs: [] },
       { id: 'seed-2', image: 'node:20', status: 'queued', logs: [] },
     ]
-    api.get.mockResolvedValue({ data: seedJobs })
+    api.get.mockImplementation((url) => {
+      if (url === '/nodes.json') return Promise.resolve({ data: mockNodes })
+      if (url === '/jobs.json') return Promise.resolve({ data: seedJobs })
+      return Promise.resolve({ data: [] })
+    })
 
     const initial = await getJobs()
     expect(api.get).toHaveBeenCalledWith('/jobs.json')

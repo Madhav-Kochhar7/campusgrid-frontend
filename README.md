@@ -17,7 +17,7 @@ CampusGrid is a distributed campus compute operations and workload orchestration
 
 - **Framework & Build:** React 18, Vite (`React.lazy` + `Suspense` route splitting and Rollup `manualChunks`)
 - **Routing & State:** React Router DOM, TanStack React Query, Context API (`AuthContext`, `ToastContext`)
-- **HTTP & Data:** Axios REST client (`src/api/axios.js`) with static JSON endpoints and `localStorage` persistence
+- **HTTP & Data:** Axios REST client (`src/api/axios.js`) with static JSON endpoints (`public/api/jobs.json`, `public/api/nodes.json`)
 - **Styling:** Tailwind CSS with CSS custom properties
 - **Charts & Motion:** Recharts, Framer Motion
 - **Testing:** Jest, React Testing Library, `@testing-library/jest-dom`
@@ -49,7 +49,7 @@ See [`.env.example`](./.env.example):
 VITE_API_URL=/api
 ```
 
-`src/api/jobs.js` and `src/api/nodes.js` fetch seed data over HTTP via Axios (`src/api/axios.js`) from `public/api/jobs.json` and `public/api/nodes.json` using `VITE_API_URL` (defaulting to `/api`), and merge user-created or deleted jobs persisted in `localStorage` (`src/api/mockData.js`).
+`src/api/jobs.js` and `src/api/nodes.js` fetch seed data over HTTP via Axios (`src/api/axios.js`) from `public/api/jobs.json` and `public/api/nodes.json` using `VITE_API_URL` (defaulting to `/api`), with in-memory session state for job submissions and deletions.
 
 ## Project Structure
 
@@ -59,7 +59,7 @@ public/
 src/
 ├── __mocks__/      # Jest style mock
 ├── __tests__/      # Jest + React Testing Library suites (StatusBadge, api, JobSubmitForm, JobsPage)
-├── api/            # Axios client, env config, jobs/nodes services, and localStorage merge helpers
+├── api/            # Axios client, env config, and jobs/nodes REST services
 ├── components/
 │   ├── charts/     # ClusterMap SVG topology & Recharts sparklines
 │   ├── jobs/       # JobSubmitForm & JobTable

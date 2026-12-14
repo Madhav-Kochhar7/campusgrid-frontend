@@ -24,7 +24,7 @@ const queryClient = new QueryClient({
 
 function PageFallback() {
   return (
-    <div className="min-h-[60vh] flex items-center justify-center bg-bg">
+    <div className="min-h-[60vh] flex items-center justify-center">
       <Spinner size="lg" />
     </div>
   )
@@ -34,7 +34,6 @@ function AppRoutes() {
   return (
     <Suspense fallback={<PageFallback />}>
       <Routes>
-        {/* Public Entry: Landing Page */}
         <Route path="/" element={<LandingPage />} />
 
         {/* Workspace Shell */}
@@ -47,7 +46,6 @@ function AppRoutes() {
           <Route path="/contribute" element={<ContributePage />} />
         </Route>
 
-        {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

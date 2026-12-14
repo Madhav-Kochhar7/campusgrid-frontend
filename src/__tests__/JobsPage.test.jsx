@@ -40,7 +40,6 @@ function renderJobsPage(initialEntry = '/jobs') {
 describe('JobsPage', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    localStorage.clear()
   })
 
   test('renders jobs fetched via REST API and filters by status', async () => {
