@@ -15,10 +15,12 @@ CampusGrid is a distributed campus compute operations and workload orchestration
 
 ## Tech Stack
 
-- **Framework:** React, Vite 
-- **Routing & State:** React Router DOM, TanStack React Query
-- **Styling:** Tailwind with CSS custom properties
+- **Framework & Build:** React 18, Vite (`React.lazy` + `Suspense` route splitting and Rollup `manualChunks`)
+- **Routing & State:** React Router DOM, TanStack React Query, Context API (`AuthContext`, `ToastContext`)
+- **HTTP & Data:** Axios REST client (`src/api/axios.js`) with static JSON endpoints and `localStorage` persistence
+- **Styling:** Tailwind CSS with CSS custom properties
 - **Charts & Motion:** Recharts, Framer Motion
+- **Testing:** Jest, React Testing Library, `@testing-library/jest-dom`
 
 ## Getting Started
 
@@ -29,6 +31,9 @@ npm install
 # Start the development server (default port 3000 via vite.config.js)
 npm run dev
 
+# Run unit and integration tests
+npm test
+
 # Build for production
 npm run build
 
@@ -36,13 +41,26 @@ npm run build
 npm run preview
 ```
 
-> **Note:** The application currently runs in standalone frontend mode using synchronized client-side mock data and `localStorage` (`src/api/mockData.js`), with `/api` proxy configuration in `vite.config.js` for local backend integration.
+### Environment Variables & REST API Mode
+
+See [`.env.example`](./.env.example):
+
+```env
+VITE_API_URL=/api
+```
+
+- **Standalone mode (default when `VITE_API_URL` is unset):** `src/api/jobs.js` and `src/api/nodes.js` fetch seed data over HTTP via Axios from `public/api/jobs.json` and `public/api/nodes.json`, and merge user-created or deleted jobs persisted in `localStorage` (`src/api/mockData.js`).
+- **Backend mode (when `VITE_API_URL` is set):** API services send REST requests to `/jobs`, `/jobs/:id`, `/jobs/:id/logs`, and `/nodes` against `VITE_API_URL` (with `/api` proxying to `http://localhost:8000` configured in `vite.config.js`).
 
 ## Project Structure
 
 ```text
+public/
+└── api/            # Static REST JSON seeds (jobs.json, nodes.json)
 src/
-├── api/            # Mocked API clients (axios, jobs, nodes, mockData)
+├── __mocks__/      # Jest style mock
+├── __tests__/      # Jest + React Testing Library suites (StatusBadge, api, JobSubmitForm, JobsPage)
+├── api/            # Axios client, env config, jobs/nodes services, and localStorage merge helpers
 ├── components/
 │   ├── charts/     # ClusterMap SVG topology & Recharts sparklines
 │   ├── jobs/       # JobSubmitForm & JobTable
@@ -51,9 +69,9 @@ src/
 │   └── ui/         # Button, Chip, Meter, MetricCell, HeroBand, StatusBadge, CodeBlock
 ├── context/        # AuthContext & ToastContext
 ├── hooks/          # useJobs, useJobSocket, useNodes
-└── pages/          # LandingPage, DashboardPage, SubmitJobPage, JobsPage, JobDetailPage, ContributePage
+└── pages/          # Lazy-loaded route pages (LandingPage, DashboardPage, SubmitJobPage, JobsPage, JobDetailPage, ContributePage)
 ```
 
 ## Deployment (Vercel)
 
-[vercel.json](./vercel.json) configures SPA rewrites (`/(.*) -> /index.html`) so `/` serves the Landing Page directly and client-side routes (`/overview`, `/submit`, `/jobs`, `/contribute`) resolve cleanly on refresh.
+[vercel.json](./vercel.json) configures SPA rewrites (`/(.*) -> /index.html`) so `/` serves the Landing Page directly and client-side routes (`/overview`, `/submit`, `/jobs`, `/contribute`) resolve cleanly on refresh while static assets under `/api/*.json` continue to be served.
