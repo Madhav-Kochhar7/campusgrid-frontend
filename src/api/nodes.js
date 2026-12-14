@@ -1,15 +1,12 @@
-/**
- * Frontend-Only Nodes Service
- * ===========================
- * Provides discovery data for distributed campus worker nodes.
- */
-
-import { MOCK_NODES } from './mockData.js'
+import api from './axios'
+import { isRemoteBackend } from './env'
 
 /**
- * Fetches the list of active compute nodes across the campus grid.
+ * Fetches active compute nodes via REST API (Axios).
+ * In standalone mode this requests the static /api/nodes.json endpoint.
  */
 export const getAvailableNodes = async () => {
-  // Simulate rapid local network response
-  return Promise.resolve([...MOCK_NODES])
+  const endpoint = isRemoteBackend() ? '/nodes' : '/nodes.json'
+  const { data } = await api.get(endpoint)
+  return Array.isArray(data) ? data : []
 }

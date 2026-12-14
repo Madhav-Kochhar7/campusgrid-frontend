@@ -310,6 +310,52 @@ export const INITIAL_MOCK_JOBS = [
 ]
 
 const STORAGE_KEY = 'campusgrid_mock_jobs'
+const DELETED_KEY = 'campusgrid_deleted_job_ids'
+
+function getDeletedJobIds() {
+  try {
+    const raw = localStorage.getItem(DELETED_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function saveDeletedJobIds(ids) {
+  try {
+    localStorage.setItem(DELETED_KEY, JSON.stringify(ids))
+  } catch (e) {
+    console.error('Failed to save deleted job IDs', e)
+  }
+}
+
+/**
+ * Merges jobs fetched from the REST JSON endpoint with locally submitted
+ * or deleted jobs persisted in browser localStorage.
+ */
+export function mergeRemoteJobs(remoteJobs) {
+  const deleted = new Set(getDeletedJobIds())
+  const remoteList = Array.isArray(remoteJobs) ? remoteJobs : INITIAL_MOCK_JOBS
+  const remoteIds = new Set(remoteList.map((j) => j.id))
+
+  let localOnly = []
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) {
+        localOnly = parsed.filter((j) => !remoteIds.has(j.id) && !deleted.has(j.id))
+      }
+    }
+  } catch {
+    localOnly = []
+  }
+
+  const merged = [...localOnly, ...remoteList.filter((j) => !deleted.has(j.id))]
+  saveStoredJobs(merged)
+  return merged
+}
 
 /**
  * Retrieves the current collection of jobs from browser localStorage.
@@ -395,6 +441,10 @@ export function addMockJob(payload) {
  * Removes a job by ID from local storage.
  */
 export function deleteMockJob(id) {
+  const deleted = new Set(getDeletedJobIds())
+  deleted.add(id)
+  saveDeletedJobIds([...deleted])
+
   const jobs = getStoredJobs()
   const updated = jobs.filter((j) => j.id !== id)
   saveStoredJobs(updated)

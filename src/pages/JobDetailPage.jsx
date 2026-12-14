@@ -11,7 +11,7 @@
  */
 
 import React from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, HardDrive, Cpu, Clock, TerminalSquare, AlertTriangle, Download, AlignLeft, Activity } from 'lucide-react'
 import { useJob } from '../hooks/useJobs'
 import { useJobSocket } from '../hooks/useJobSocket'
