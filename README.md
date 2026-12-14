@@ -41,7 +41,7 @@ npm run build
 npm run preview
 ```
 
-### Environment Variables & REST API Mode
+### Environment Variables & REST API Data
 
 See [`.env.example`](./.env.example):
 
@@ -49,8 +49,7 @@ See [`.env.example`](./.env.example):
 VITE_API_URL=/api
 ```
 
-- **Standalone mode (default when `VITE_API_URL` is unset):** `src/api/jobs.js` and `src/api/nodes.js` fetch seed data over HTTP via Axios from `public/api/jobs.json` and `public/api/nodes.json`, and merge user-created or deleted jobs persisted in `localStorage` (`src/api/mockData.js`).
-- **Backend mode (when `VITE_API_URL` is set):** API services send REST requests to `/jobs`, `/jobs/:id`, `/jobs/:id/logs`, and `/nodes` against `VITE_API_URL` (with `/api` proxying to `http://localhost:8000` configured in `vite.config.js`).
+`src/api/jobs.js` and `src/api/nodes.js` fetch seed data over HTTP via Axios (`src/api/axios.js`) from `public/api/jobs.json` and `public/api/nodes.json` using `VITE_API_URL` (defaulting to `/api`), and merge user-created or deleted jobs persisted in `localStorage` (`src/api/mockData.js`).
 
 ## Project Structure
 

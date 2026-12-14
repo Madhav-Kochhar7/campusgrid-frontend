@@ -1,12 +1,9 @@
 import api from './axios'
-import { isRemoteBackend } from './env'
 
 /**
- * Fetches active compute nodes via REST API (Axios).
- * In standalone mode this requests the static /api/nodes.json endpoint.
+ * Fetches active compute nodes via Axios from /api/nodes.json.
  */
 export const getAvailableNodes = async () => {
-  const endpoint = isRemoteBackend() ? '/nodes' : '/nodes.json'
-  const { data } = await api.get(endpoint)
+  const { data } = await api.get('/nodes.json')
   return Array.isArray(data) ? data : []
 }

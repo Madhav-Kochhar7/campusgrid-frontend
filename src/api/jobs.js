@@ -1,16 +1,10 @@
 import api from './axios'
-import { isRemoteBackend } from './env'
 import { addMockJob, deleteMockJob, getMockJob, mergeRemoteJobs } from './mockData.js'
 
 /**
- * Submits a new job configuration.
- * Uses POST /jobs when a live backend is configured, or persists via local mock store.
+ * Submits a new job configuration to the local mock store.
  */
 export const submitJob = async (payload) => {
-  if (isRemoteBackend()) {
-    const { data } = await api.post('/jobs', payload)
-    return data
-  }
   await new Promise((resolve) => setTimeout(resolve, 300))
   const newJob = addMockJob(payload)
   return {
@@ -20,14 +14,10 @@ export const submitJob = async (payload) => {
 }
 
 /**
- * Fetches the list of jobs via Axios REST request (/api/jobs.json in standalone mode)
- * and merges local mutations persisted in localStorage.
+ * Fetches the seed list of jobs via Axios (/api/jobs.json) and merges
+ * local submissions and deletions persisted in browser localStorage.
  */
 export const getJobs = async () => {
-  if (isRemoteBackend()) {
-    const { data } = await api.get('/jobs')
-    return Array.isArray(data) ? data : []
-  }
   const { data } = await api.get('/jobs.json')
   return mergeRemoteJobs(data)
 }
@@ -36,10 +26,6 @@ export const getJobs = async () => {
  * Retrieves a single job and its execution state by ID.
  */
 export const getJob = async (id) => {
-  if (isRemoteBackend()) {
-    const { data } = await api.get(`/jobs/${id}`)
-    return data
-  }
   const jobs = await getJobs()
   const job = jobs.find((j) => j.id === id) || getMockJob(id)
   if (!job) {
@@ -52,22 +38,14 @@ export const getJob = async (id) => {
  * Retrieves execution console logs for a specific job.
  */
 export const getJobLogs = async (id) => {
-  if (isRemoteBackend()) {
-    const { data } = await api.get(`/jobs/${id}/logs`)
-    return data
-  }
   const job = await getJob(id)
   return job ? job.logs : []
 }
 
 /**
- * Deletes a job record.
+ * Deletes a job record from local storage.
  */
 export const deleteJob = async (id) => {
-  if (isRemoteBackend()) {
-    const { data } = await api.delete(`/jobs/${id}`)
-    return data
-  }
   await new Promise((resolve) => setTimeout(resolve, 200))
   return deleteMockJob(id)
 }
