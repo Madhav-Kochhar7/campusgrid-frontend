@@ -49,7 +49,7 @@ See [`.env.example`](./.env.example):
 VITE_API_URL=/api
 ```
 
-`src/api/jobs.js` and `src/api/nodes.js` fetch the seed data over HTTP via Axios (`src/api/axios.js`) from `public/api/jobs.json` and `public/api/nodes.json` using `VITE_API_URL` (defaulting to `/api`), with in-memory session state for job submissions and deletions.
+`src/api/jobs.js` and `src/api/nodes.js` fetch seed data over HTTP via Axios (`src/api/axios.js`) from `public/api/jobs.json` and `public/api/nodes.json` using `VITE_API_URL` (defaulting to `/api`), with in-memory session state for job submissions and deletions.
 
 ## Project Structure
 
