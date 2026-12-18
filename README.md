@@ -38,7 +38,6 @@ The development of CampusGrid was driven by a single problem: **expensive cloud 
 |---|---|
 | **Core API** | FastAPI (Python)  |
 | **Frontend** | React 18 + Vite + Tailwind CSS |
-| **Message Broker** | Upstash Redis |
 | **Persistence** | PostgreSQL (Neon.tech)  |
 | **Node Agent** | Python daemon + Docker SDK + psutil  |
 
