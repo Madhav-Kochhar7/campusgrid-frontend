@@ -1,148 +1,56 @@
+/**
+ * Jobs API Service
+ * ================
+ * Provides methods for interacting with the backend job scheduler.
+ * All requests are routed through the synchronized 'api' (axios) instance 
+ * which handles JWT headers automatically.
+ */
+
 import api from './axios'
-import { getAvailableNodes } from './nodes'
-
-// In-memory session overlay for mutations against read-only /api/jobs.json
-let createdJobs = []
-const deletedJobIds = new Set()
 
 /**
- * Submits a new job configuration for the active browser session.
+ * Dispatches a new computational workload to the grid.
+ * @param {Object} payload - Job configuration (image, cpu, memory, params).
  */
-export const submitJob = async (payload) => {
-  await new Promise((resolve) => setTimeout(resolve, 300))
-
-  const nodes = await getAvailableNodes().catch(() => [])
-  const pool =
-    nodes.length > 0
-      ? nodes
-      : [{ id: 'node-alpha-01', hostname: 'cs-lab3-rig-01' }]
-  const assignedNode = pool[Math.floor(Math.random() * pool.length)]
-  const numChunks = payload.split_by?.num_chunks || null
-
-  const randomHex = () => Math.random().toString(16).substring(2, 6)
-  const id = `${randomHex()}${randomHex()}-${randomHex()}-4${randomHex().substring(0, 3)}-8${randomHex().substring(0, 3)}-${randomHex()}${randomHex()}`
-
-  const chunks = numChunks
-    ? Array.from({ length: numChunks }).map((_, idx) => ({
-        chunk_index: idx,
-        status: idx === 0 ? 'running' : 'pending',
-        node_id: pool[idx % pool.length].id,
-        params: { CHUNK_START: idx * 10000, CHUNK_END: (idx + 1) * 10000 },
-      }))
-    : []
-
-  const newJob = {
-    id,
-    image: payload.image || 'ubuntu:22.04',
-    status: 'running',
-    cpu: payload.cpu || 2,
-    memory: payload.memory || '4g',
-    gpu: Boolean(payload.gpu),
-    node_id: assignedNode.id,
-    created_at: new Date().toISOString(),
-    timeout_seconds: payload.timeout_seconds || 3600,
-    total_chunks: numChunks,
-    split_by: payload.split_by || null,
-    chunks,
-    logs: [
-      `[SCHEDULER] Job ${id.slice(0, 8)} accepted by orchestrator.`,
-      `[ROUTING] Allocated to active worker node: ${assignedNode.hostname} (${assignedNode.id})`,
-      `[CONTAINER] Pulling runtime container image: ${payload.image}`,
-      `[RESOURCE] Allocated ${payload.cpu || 2} CPU cores, ${payload.memory || '4g'} RAM (GPU: ${payload.gpu ? 'Enabled' : 'Disabled'})`,
-      `[EXEC] Process initialized with PID 14092. Streaming execution telemetry...`,
-    ],
-  }
-
-  createdJobs = [newJob, ...createdJobs]
-  return {
-    job_id: newJob.id,
-    ...newJob,
-  }
-}
+export const submitJob = (payload) =>
+  api.post('/jobs', payload).then((r) => r.data)
 
 /**
- * Fetches jobs from /api/jobs.json via Axios and applies in-session creates/deletes.
+ * Retrieves the full history of workloads belonging to the current user.
  */
-export const getJobs = async () => {
-  const { data } = await api.get('/jobs.json')
-  const remoteList = Array.isArray(data) ? data : []
-  const remoteIds = new Set(remoteList.map((j) => j.id))
-
-  return [
-    ...createdJobs.filter((j) => !remoteIds.has(j.id) && !deletedJobIds.has(j.id)),
-    ...remoteList.filter((j) => !deletedJobIds.has(j.id)),
-  ]
-}
+export const getJobs = () =>
+  api.get('/jobs').then((r) => r.data)
 
 /**
- * Retrieves a single job and its execution state by ID.
+ * Fetches the metadata and static logs for a specific job identifier.
  */
-export const getJob = async (id) => {
-  const jobs = await getJobs()
-  const job = jobs.find((j) => j.id === id)
-  if (!job) {
-    throw new Error('Workload not found')
-  }
-  return job
-}
+export const getJob = (id) =>
+  api.get(`/jobs/${id}`).then((r) => r.data)
 
 /**
- * Retrieves execution console logs for a specific job.
+ * Retrieves historical logs stored in the primary database.
+ * Note: For real-time logs, use the WebSocket hook instead.
  */
-export const getJobLogs = async (id) => {
-  const job = await getJob(id)
-  return job ? job.logs : []
-}
+export const getJobLogs = (id) =>
+  api.get(`/jobs/${id}/logs`).then((r) => r.data)
 
 /**
- * Marks a job deleted for the active session.
+ * Permanently removes a job record and its associated artifacts 
+ * from the grid management layer.
  */
-export const deleteJob = async (id) => {
-  await new Promise((resolve) => setTimeout(resolve, 200))
-  deletedJobIds.add(id)
-  createdJobs = createdJobs.filter((j) => j.id !== id)
-  return { success: true }
-}
+export const deleteJob = (id) =>
+  api.delete(`/jobs/${id}`).then((r) => r.data)
 
 /**
- * Generates a client-side downloadable artifact for the given job.
+ * Triggers a browser-level download of a job's output artifacts.
+ * Handles binary stream conversion to a downloadable ZIP blob.
  */
 export const downloadResults = async (id) => {
-  const job = await getJob(id).catch(() => null)
-  const content = `========================================
-CAMPUSGRID WORKLOAD ARTIFACT DOWNLOAD
-========================================
-Job ID: ${id}
-Image: ${job?.image || 'Unknown'}
-Status: ${job?.status || 'Done'}
-Assigned Node: ${job?.node_id || 'N/A'}
-Completed At: ${job?.completed_at || new Date().toISOString()}
-
-----------------------------------------
-EXECUTION SPECIFICATIONS
-----------------------------------------
-CPU Allocation: ${job?.cpu || 4} Core(s)
-Memory Allocation: ${job?.memory || '8g'}
-GPU Accelerated: ${job?.gpu ? 'Yes' : 'No'}
-Total Output Size: 18.4 MB
-Process Exit Status: 0 (SUCCESS)
-
-----------------------------------------
-COMPUTED DATA ARTIFACTS
-----------------------------------------
-Output Stream: /campusgrid/storage/${id}/output.bin
-Checksum: sha256:${id.replace(/-/g, '')}
-Sample Tensor Shape: [1000, 512, 512]
-Execution Time: Normal termination.
-========================================
-Generated by CampusGrid Client Engine.
-`
-
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
+  const res = await api.get(`/jobs/${id}/results`, { responseType: 'blob' })
+  const url = URL.createObjectURL(res.data)
   const a = document.createElement('a')
   a.href = url
-  a.download = `results_${id.slice(0, 8)}.txt`
+  a.download = `results_${id.slice(0, 8)}.zip`
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)

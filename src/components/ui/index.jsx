@@ -19,8 +19,7 @@ export function Card({ children, className = '' }) {
 }
 
 /**
- * Pill button following design.md Section 7:
- * 40px high, pill, label left and optional icon right.
+ * Pill button: 40px high, rounded-full, label left and optional icon right.
  * Variants: secondary (default, --surface), tertiary (transparent + --line),
  * primary (white fill, dark text), danger/destructive (transparent, --red text & border), ghost.
  */
@@ -58,7 +57,7 @@ export function Button({
       disabled={disabled}
       className={`${base} ${sizes[size] || sizes.md} ${variants[variant] || variants.secondary} ${className}`}
     >
-      <span>{children}</span>
+      <span className="inline-flex items-center gap-2">{children}</span>
       {icon && <span className="shrink-0 w-4 h-4 flex items-center justify-center">{icon}</span>}
     </button>
   )
@@ -184,9 +183,20 @@ export function EmptyState({ icon, title, description, action }) {
   )
 }
 
-export function Badge({ children }) {
+export function Badge({ children, color = 'gray', className = '' }) {
+  const colors = {
+    gray: 'text-text-2',
+    blue: 'text-blue',
+    mint: 'text-mint',
+    green: 'text-mint',
+    amber: 'text-orange',
+    orange: 'text-orange',
+    red: 'text-red',
+  }
   return (
-    <span className="inline-flex items-center h-6 px-2.5 rounded-full border border-line text-[12px] font-medium text-text-2">
+    <span
+      className={`inline-flex items-center h-6 px-2.5 rounded-full border border-line text-[12px] font-medium ${colors[color] || colors.gray} ${className}`}
+    >
       {children}
     </span>
   )
@@ -195,6 +205,7 @@ export function Badge({ children }) {
 export function CopyButton({ text }) {
   const [copied, setCopied] = useState(false)
   const copy = () => {
+    if (!text) return
     navigator.clipboard.writeText(text)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)

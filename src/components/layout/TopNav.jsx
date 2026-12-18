@@ -1,6 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { NavLink, Link, useNavigate } from 'react-router-dom'
-import { CpuChipIcon, MagnifyingGlassIcon, Bars3Icon, XMarkIcon, ChevronDownIcon } from '@heroicons/react/24/outline'
+import {
+  CpuChipIcon,
+  MagnifyingGlassIcon,
+  Bars3Icon,
+  XMarkIcon,
+  ChevronDownIcon,
+  ArrowRightOnRectangleIcon,
+} from '@heroicons/react/24/outline'
 import { useAuth } from '../../context/AuthContext'
 
 const NAV_LINKS = [
@@ -11,7 +18,7 @@ const NAV_LINKS = [
 ]
 
 export default function TopNav() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -33,6 +40,13 @@ export default function TopNav() {
     const q = search.trim()
     navigate(q ? `/jobs?q=${encodeURIComponent(q)}` : '/jobs')
     setMobileOpen(false)
+  }
+
+  const handleLogout = () => {
+    setUserMenuOpen(false)
+    setMobileOpen(false)
+    logout()
+    navigate('/login', { replace: true })
   }
 
   return (
@@ -104,20 +118,38 @@ export default function TopNav() {
                 className="absolute right-0 top-[72px] w-64 bg-surface border border-line rounded-none z-50"
               >
                 <div className="px-4 py-3 border-b border-line">
-                  <p className="text-[14px] text-text truncate">{user?.email}</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="w-2 h-2 rounded-full bg-mint shrink-0" aria-hidden="true" />
-                    <span className="text-[12px] text-text-3">Node: online</span>
+                  <p className="text-[14px] text-text truncate">{user?.email || 'Campus node'}</p>
+                  <div className="flex items-center justify-between gap-2 mt-1">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-mint shrink-0" aria-hidden="true" />
+                      <span className="text-[12px] text-text-3">Node: online</span>
+                    </div>
+                    {user?.role && (
+                      <span className="text-[11px] font-mono text-text-3 uppercase">
+                        {user.role}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <Link
                   to="/"
                   role="menuitem"
                   onClick={() => setUserMenuOpen(false)}
-                  className="block w-full text-left px-4 py-3 text-[14px] text-text-2 hover:text-text hover:bg-surface-2 transition-colors duration-150"
+                  className="block w-full text-left px-4 py-3 text-[14px] text-text-2 hover:text-text hover:bg-surface-2 border-b border-line transition-colors duration-150"
                 >
                   Landing page
                 </Link>
+                {user && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleLogout}
+                    className="flex items-center justify-between w-full text-left px-4 py-3 text-[14px] text-red hover:bg-surface-2 transition-colors duration-150"
+                  >
+                    <span>Sign out</span>
+                    <ArrowRightOnRectangleIcon className="w-4 h-4 shrink-0" />
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -169,21 +201,32 @@ export default function TopNav() {
             ))}
           </nav>
 
-          <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+          <div className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[14px] text-text truncate">{user?.email}</p>
+              <p className="text-[14px] text-text truncate">{user?.email || 'Campus node'}</p>
               <div className="flex items-center gap-2 mt-0.5">
                 <span className="w-2 h-2 rounded-full bg-mint shrink-0" aria-hidden="true" />
                 <span className="text-[12px] text-text-3">Node: online</span>
               </div>
             </div>
-            <Link
-              to="/"
-              onClick={() => setMobileOpen(false)}
-              className="inline-flex items-center h-10 px-4 rounded-full border border-line text-[14px] text-text-2 hover:text-text transition-colors duration-150 shrink-0"
-            >
-              Landing page
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link
+                to="/"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex items-center h-10 px-4 rounded-full border border-line text-[14px] text-text-2 hover:text-text transition-colors duration-150 shrink-0"
+              >
+                Landing page
+              </Link>
+              {user && (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full border border-red text-[14px] text-red hover:bg-surface-2 transition-colors duration-150 shrink-0"
+                >
+                  <span>Sign out</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

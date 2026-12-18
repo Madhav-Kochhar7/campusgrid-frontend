@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Meter } from '../ui/index'
+import { normalizeNode, normalizeJob } from '../../utils/normalize'
 
 const CENTER_X = 400
 const CENTER_Y = 240
@@ -11,20 +12,27 @@ export default function ClusterMap({ nodes, jobs }) {
 
   const activeNodes = useMemo(() => {
     if (!nodes) return []
-    return nodes.map((node, i) => {
+    return nodes.map((rawNode, i) => {
+      const node = normalizeNode(rawNode)
       const angle = (i / Math.max(nodes.length, 1)) * Math.PI * 2 - Math.PI / 2
       const cx = CENTER_X + Math.cos(angle) * RADIUS
       const cy = CENTER_Y + Math.sin(angle) * RADIUS
       const cpuUsage = node.cpu_usage ?? 0
       const ramUsage = node.ram_usage ?? 0
       const isOnline = node.status !== 'offline'
-      return { ...node, cx, cy, cpuUsage, ramUsage, isOnline }
+      const shortLabel = node.hostname || (node.id ? String(node.id).slice(0, 12) : 'node')
+      return { ...node, cx, cy, cpuUsage, ramUsage, isOnline, shortLabel }
     })
   }, [nodes])
 
+  const normalizedJobs = useMemo(() => {
+    if (!jobs) return []
+    return jobs.map(normalizeJob)
+  }, [jobs])
+
   const packets = useMemo(() => {
-    if (!jobs || !activeNodes.length) return []
-    return jobs
+    if (!normalizedJobs.length || !activeNodes.length) return []
+    return normalizedJobs
       .filter((j) => j.status === 'running' || j.status === 'dispatched')
       .map((job, idx) => {
         const targetNode =
@@ -39,7 +47,7 @@ export default function ClusterMap({ nodes, jobs }) {
           endY: targetNode.cy,
         }
       })
-  }, [jobs, activeNodes])
+  }, [normalizedJobs, activeNodes])
 
   const activeNodeIds = useMemo(
     () => new Set(packets.map((p) => p.nodeId)),
@@ -70,7 +78,7 @@ export default function ClusterMap({ nodes, jobs }) {
         </div>
       </div>
 
-      {/* Graph Canvas (nothing overlaps the graph) */}
+      {/* Graph Canvas */}
       <div className="relative flex-1 min-h-[380px] flex items-center justify-center px-4 py-6">
         <svg
           className="w-full h-full max-h-[420px]"
@@ -138,9 +146,21 @@ export default function ClusterMap({ nodes, jobs }) {
             >
               Orchestrator
             </text>
+            {activeNodes.length === 0 && (
+              <text
+                x={CENTER_X}
+                y={CENTER_Y + 46}
+                textAnchor="middle"
+                fill="var(--text-3)"
+                fontSize="12"
+                fontFamily="Inter Tight, Inter, sans-serif"
+              >
+                No active compute nodes connected
+              </text>
+            )}
           </g>
 
-          {/* Compute Nodes: 12px circle (r=6), --mint online, --text-3 offline, name label */}
+          {/* Compute Nodes */}
           {activeNodes.map((node) => {
             const isSelected = selectedNodeId === node.id
             return (
@@ -151,7 +171,6 @@ export default function ClusterMap({ nodes, jobs }) {
                 onMouseEnter={() => setSelectedNodeId(node.id)}
                 onMouseLeave={() => setSelectedNodeId(null)}
               >
-                {/* Invisible hit target for easy hover/click */}
                 <circle cx={node.cx} cy={node.cy} r="22" fill="transparent" />
                 {isSelected && (
                   <circle
@@ -177,22 +196,29 @@ export default function ClusterMap({ nodes, jobs }) {
                   fontSize="12"
                   fontFamily="JetBrains Mono, monospace"
                 >
-                  {node.id}
+                  {node.shortLabel}
                 </text>
               </g>
             )
           })}
         </svg>
 
-        {/* Square --surface + 1px --line tooltip on hover/click */}
+        {/* Tooltip on hover/click */}
         {selectedNode && (
           <div className="absolute bottom-4 right-4 w-64 bg-surface border border-line rounded-none p-4 z-20">
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-line">
-              <span className="font-mono text-[13px] text-text truncate">
-                {selectedNode.id}
-              </span>
-              <span className="text-[12px] text-text-3">
-                {selectedNode.isOnline ? 'Online' : 'Offline'}
+              <div className="min-w-0">
+                <p className="font-mono text-[13px] text-text truncate">
+                  {selectedNode.hostname || selectedNode.id}
+                </p>
+                {selectedNode.hostname && (
+                  <p className="font-mono text-[11px] text-text-3 truncate">
+                    {selectedNode.id}
+                  </p>
+                )}
+              </div>
+              <span className="text-[12px] text-text-3 shrink-0">
+                {selectedNode.isOnline ? (selectedNode.status === 'busy' ? 'Busy' : 'Online') : 'Offline'}
               </span>
             </div>
             <div className="pt-3 space-y-2.5">

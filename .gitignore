@@ -29,3 +29,10 @@ diagrams/
 !README.md
 *.sql
 *.pdf
+
+# Configs, containers, and deployment
+*.cjs
+[Dd]ockerfile*
+*.yml
+nginx*
+vercel.json

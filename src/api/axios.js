@@ -1,47 +1,69 @@
+/**
+ * Centralized API Client
+ * ======================
+ * Manages all outgoing HTTP traffic to the CampusGrid backend.
+ * 
+ * Features:
+ * - Base URL configuration via environment variables.
+ * - JWT Injection: Automatically attaches 'Authorization' headers to all requests.
+ * - Global Error Handling: Intercepts 401 Unauthorized responses to trigger session cleanup.
+ */
+
 import axios from 'axios'
 import { getApiBaseUrl } from './env'
 
-let _token = null
-
-export const setToken = (t) => {
-  _token = t
-}
-
-export const getToken = () => _token
-
-export const clearToken = () => {
-  _token = null
-}
-
 const api = axios.create({
+  // Use VITE_API_URL if defined, otherwise fallback to the production cloud endpoint (Render).
   baseURL: getApiBaseUrl(),
-  timeout: 8000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
 })
 
-api.interceptors.request.use(
-  (config) => {
-    const token = getToken()
-    if (token) {
-      config.headers = config.headers || {}
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    return config
-  },
-  (error) => Promise.reject(error)
-)
+// Memory-persisted token reference
+let _token = null
 
+/**
+ * Updates the internal Bearer token reference for subsequent requests.
+ */
+export const setToken = (t) => { _token = t }
+
+/**
+ * Retrieves the current session token if available.
+ */
+export const getToken = () => _token
+
+/**
+ * Purges the session token from memory.
+ */
+export const clearToken = () => { _token = null }
+
+/**
+ * Request Interceptor:
+ * Ensures every outgoing request includes the current JWT in the headers.
+ */
+api.interceptors.request.use((config) => {
+  if (_token) config.headers.Authorization = `Bearer ${_token}`
+  return config
+})
+
+/**
+ * Response Interceptor:
+ * Monitors for authentication failure (401). If the token has expired 
+ * or been revoked, it clears the local state and redirects the user to login.
+ */
 api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    const message =
-      error.response?.data?.detail ||
-      error.response?.data?.message ||
-      error.message ||
-      'Network request failed'
-    return Promise.reject(Object.assign(error, { friendlyMessage: message }))
+  (res) => res,
+  (err) => {
+    if (err.response?.status === 401) {
+      clearToken()
+      try {
+        sessionStorage.removeItem('cg_session')
+      } catch {
+        // Ignore storage access errors
+      }
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
+    }
+    return Promise.reject(err)
   }
 )
 

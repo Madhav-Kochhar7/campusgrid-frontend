@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Squares2X2Icon, ArrowRightIcon } from '@heroicons/react/24/outline'
 import { AreaChart, Area, ResponsiveContainer } from 'recharts'
@@ -7,11 +7,9 @@ import { useAvailableNodes } from '../hooks/useNodes'
 import { HeroBand, MetricCell, Button, EmptyState } from '../components/ui/index'
 import StatusBadge from '../components/ui/StatusBadge'
 import ClusterMap from '../components/charts/ClusterMap'
+import { normalizeJob, normalizeNode, buildRetryPayload } from '../utils/normalize'
 
-const generateSparklineData = (count, max) =>
-  Array.from({ length: count }).map((_, i) => ({
-    value: Math.max(10, Math.floor(Math.random() * max) + i * 2),
-  }))
+const DEFAULT_SPARK_SERIES = [12, 18, 16, 22, 20, 28, 25, 34, 30, 38, 36, 42]
 
 function ChunkProgress({ chunks, total }) {
   if (!chunks || !total) return null
@@ -77,10 +75,12 @@ function ActivityFeed({ jobs }) {
           <div className="flex items-center justify-between gap-3 text-[12px] text-text-3">
             <span className="font-mono text-text-2">{event.id.slice(0, 8)}</span>
             <span className="tabular-nums">
-              {new Date(event.time).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
+              {event.time
+                ? new Date(event.time).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+                : '—'}
             </span>
           </div>
         </Link>
@@ -90,31 +90,35 @@ function ActivityFeed({ jobs }) {
 }
 
 export default function DashboardPage() {
-  const { data: jobs, isLoading: jobsLoading } = useJobs()
-  const { data: nodes } = useAvailableNodes()
+  const { data: rawJobs, isLoading: jobsLoading } = useJobs()
+  const { data: rawNodes } = useAvailableNodes()
   const { mutate: submit } = useSubmitJob()
 
-  const total = jobs?.length || 0
-  const running =
-    jobs?.filter((j) => j.status === 'running' || j.status === 'dispatched').length || 0
-  const completed = jobs?.filter((j) => j.status === 'done').length || 0
-  const activeNodes = nodes?.length || 0
+  const jobs = useMemo(() => (rawJobs || []).map(normalizeJob), [rawJobs])
+  const nodes = useMemo(() => (rawNodes || []).map(normalizeNode), [rawNodes])
+
+  const total = jobs.length
+  const running = jobs.filter((j) => j.status === 'running' || j.status === 'dispatched').length
+  const completed = jobs.filter((j) => j.status === 'done').length
+  const activeNodes = nodes.length
 
   const handleRetry = (job) => {
-    submit({
-      image: job.image,
-      cpu: job.cpu,
-      memory: job.memory,
-      gpu: job.gpu,
-      timeout_seconds: job.timeout_seconds,
-    })
+    submit(buildRetryPayload(job))
   }
 
-  const totalData = React.useMemo(() => generateSparklineData(14, 100), [])
+  const totalData = useMemo(() => {
+    if (jobs.length >= 2) {
+      const slice = jobs.slice(0, 12).reverse()
+      return slice.map((j, idx) => ({
+        value: idx + 1 + (j.total_chunks || 0),
+      }))
+    }
+    return DEFAULT_SPARK_SERIES.map((value) => ({ value }))
+  }, [jobs])
 
   return (
     <div className="w-full bg-bg">
-      {/* Band 1: Hero (48px padding for data-heavy page) */}
+      {/* Band 1: Hero */}
       <HeroBand
         compact
         icon={<Squares2X2Icon className="w-4 h-4" />}
@@ -154,17 +158,9 @@ export default function DashboardPage() {
           }
         />
 
-        <MetricCell
-          label="Running now"
-          value={running}
-          dotColor="bg-orange"
-        />
+        <MetricCell label="Running now" value={running} dotColor="bg-orange" />
 
-        <MetricCell
-          label="Completed"
-          value={completed}
-          dotColor="bg-mint"
-        />
+        <MetricCell label="Completed" value={completed} dotColor="bg-mint" />
 
         <MetricCell
           label="Active nodes"
@@ -210,7 +206,7 @@ export default function DashboardPage() {
                   <div className="h-7 w-20 bg-surface rounded-full" />
                 </div>
               ))
-            ) : !jobs || jobs.length === 0 ? (
+            ) : jobs.length === 0 ? (
               <div className="px-6 md:px-10 py-8">
                 <EmptyState
                   description="No jobs have been dispatched yet."

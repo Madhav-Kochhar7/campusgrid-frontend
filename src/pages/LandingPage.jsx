@@ -16,6 +16,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { Button, MetricCell, Meter } from '../components/ui/index'
 import StatusBadge from '../components/ui/StatusBadge'
+import { useAuth } from '../context/AuthContext'
 
 const PREVIEW_NODES = [
   { id: 'node-beta-02', x: 260, y: 54, active: true },
@@ -142,6 +143,7 @@ const WORKFLOW_STEPS = [
 
 export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { user } = useAuth()
 
   return (
     <div className="min-h-screen flex flex-col bg-bg text-text font-sans">
@@ -179,7 +181,12 @@ export default function LandingPage() {
             </nav>
           </div>
 
-          <div className="hidden md:flex items-center pr-6 lg:pr-10">
+          <div className="hidden md:flex items-center gap-3 pr-6 lg:pr-10">
+            {!user && (
+              <Link to="/login">
+                <Button variant="tertiary">Sign in</Button>
+              </Link>
+            )}
             <Link to="/overview">
               <Button variant="secondary" icon={<ArrowRightIcon className="w-4 h-4" />}>
                 Go to Overview
@@ -225,7 +232,14 @@ export default function LandingPage() {
                 How it works
               </a>
             </nav>
-            <div className="p-4">
+            <div className="p-4 flex flex-col gap-2">
+              {!user && (
+                <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="block">
+                  <Button variant="tertiary" className="w-full">
+                    Sign in
+                  </Button>
+                </Link>
+              )}
               <Link to="/overview" onClick={() => setMobileMenuOpen(false)} className="block">
                 <Button
                   variant="secondary"
@@ -291,7 +305,7 @@ export default function LandingPage() {
               <MetricCell label="Completed runs" value={5} dotColor="bg-blue" subtext="artifacts ready" />
             </div>
             <div className="bg-bg">
-              <MetricCell label="Operational modules" value={4} subtext="zero login friction" />
+              <MetricCell label="Operational modules" value={4} subtext="unified workspace" />
             </div>
           </div>
 
@@ -532,7 +546,7 @@ export default function LandingPage() {
               </h2>
               <p className="text-[15px] text-text-2 mt-2 max-w-xl">
                 Explore active compute nodes, submit containerized jobs, and inspect execution logs
-                with no sign-in barrier.
+                across the campus grid.
               </p>
             </div>
             <Link

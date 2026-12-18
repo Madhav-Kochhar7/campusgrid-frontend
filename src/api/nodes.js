@@ -1,9 +1,14 @@
+/**
+ * Compute Nodes API Service
+ * =========================
+ * Manages the discovery of active workers in the distributed network.
+ */
+
 import api from './axios'
 
 /**
- * Fetches active compute nodes via Axios from /api/nodes.json.
+ * Fetches the list of all currently heartbeat-active compute nodes.
+ * Used by the dashboard to visualize system health and capacity.
  */
-export const getAvailableNodes = async () => {
-  const { data } = await api.get('/nodes.json')
-  return Array.isArray(data) ? data : []
-}
+export const getAvailableNodes = () =>
+  api.get('/nodes/available').then((r) => r.data)

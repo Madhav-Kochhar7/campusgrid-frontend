@@ -62,4 +62,33 @@ describe('JobSubmitForm', () => {
     })
     expect(await screen.findByText('Job submitted successfully!')).toBeInTheDocument()
   })
+
+  test('submits sharded job with row_range strategy and total_rows compatible with backend splitter', async () => {
+    const user = userEvent.setup()
+    jobsApi.submitJob.mockResolvedValueOnce({ job_id: 'sharded-job-1' })
+
+    renderForm()
+
+    await user.type(screen.getByPlaceholderText('e.g. library/ubuntu:latest'), 'python:3.11-slim')
+    const toggle = screen.getByRole('switch', { name: /toggle parallel orchestration/i })
+    await user.click(toggle)
+
+    await user.click(screen.getByRole('button', { name: /dispatch/i }))
+
+    await waitFor(() => {
+      expect(jobsApi.submitJob).toHaveBeenCalledTimes(1)
+    })
+    expect(jobsApi.submitJob.mock.calls[0][0]).toEqual({
+      image: 'python:3.11-slim',
+      cpu: 4,
+      memory: '8g',
+      gpu: false,
+      timeout_seconds: 3600,
+      split_by: {
+        strategy: 'row_range',
+        num_chunks: 4,
+        total_rows: 100000,
+      },
+    })
+  })
 })

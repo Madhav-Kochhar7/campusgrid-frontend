@@ -1,49 +1,45 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Plus } from 'lucide-react'
 import { useJobs, useSubmitJob } from '../hooks/useJobs'
 import { JobTable } from '../components/jobs/JobTable'
+import { Chip, Button } from '../components/ui/index'
+import { normalizeJob, buildRetryPayload } from '../utils/normalize'
 
 export default function JobsPage() {
-  const { data: jobs, isLoading: jobsLoading } = useJobs()
+  const { data: rawJobs, isLoading: jobsLoading } = useJobs()
   const { mutate: submit } = useSubmitJob()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const [filter, setFilter] = useState('all')
   const searchQuery = (searchParams.get('q') || '').trim().toLowerCase()
 
+  const jobs = useMemo(() => (rawJobs || []).map(normalizeJob), [rawJobs])
+
   const handleRetry = (job) => {
-    submit({
-      image: job.image,
-      cpu: job.cpu,
-      memory: job.memory,
-      gpu: job.gpu,
-      timeout_seconds: job.timeout_seconds,
-      ...(job.split_by ? { split_by: job.split_by } : {}),
-    })
+    submit(buildRetryPayload(job))
   }
 
-  const filteredJobs =
-    jobs?.filter((job) => {
-      if (filter === 'active' && !['running', 'dispatched', 'pending', 'queued'].includes(job.status)) {
-        return false
-      }
-      if (filter === 'completed' && job.status !== 'done') {
-        return false
-      }
-      if (filter === 'failed' && !['failed', 'expired'].includes(job.status)) {
-        return false
-      }
-      if (searchQuery) {
-        const matchesImage = job.image?.toLowerCase().includes(searchQuery)
-        const matchesId = job.id?.toLowerCase().includes(searchQuery)
-        const matchesNode = job.node_id?.toLowerCase().includes(searchQuery)
-        const matchesStatus = job.status?.toLowerCase().includes(searchQuery)
-        return matchesImage || matchesId || matchesNode || matchesStatus
-      }
-      return true
-    }) || []
+  const filteredJobs = jobs.filter((job) => {
+    if (filter === 'active' && !['running', 'dispatched', 'pending', 'queued'].includes(job.status)) {
+      return false
+    }
+    if (filter === 'completed' && job.status !== 'done') {
+      return false
+    }
+    if (filter === 'failed' && !['failed', 'expired'].includes(job.status)) {
+      return false
+    }
+    if (searchQuery) {
+      const matchesImage = job.image?.toLowerCase().includes(searchQuery)
+      const matchesId = job.id?.toLowerCase().includes(searchQuery)
+      const matchesNode = job.node_id?.toLowerCase().includes(searchQuery)
+      const matchesStatus = job.status?.toLowerCase().includes(searchQuery)
+      return matchesImage || matchesId || matchesNode || matchesStatus
+    }
+    return true
+  })
 
   return (
     <motion.div
@@ -55,30 +51,22 @@ export default function JobsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-line pb-8">
         <div>
-          <h1 className="text-3xl font-semibold text-text tracking-tight">
-            Workload history
-          </h1>
-          <p className="text-[14px] text-text-3 mt-2">
+          <h1 className="cg-section-title text-text">Workload history</h1>
+          <p className="text-[14px] text-text-3 mt-2 tabular-nums">
             {filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'}
             {searchQuery ? ` matching "${searchParams.get('q')}"` : ' across the grid'}
           </p>
         </div>
         <div className="flex items-center gap-3">
           {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchParams({})}
-              className="h-10 px-4 rounded-full border border-line text-[14px] text-text-2 hover:text-text hover:bg-surface transition-colors duration-150"
-            >
+            <Button variant="tertiary" onClick={() => setSearchParams({})}>
               Clear search
-            </button>
+            </Button>
           )}
-          <Link
-            to="/submit"
-            className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-invert-bg text-invert-text text-[14px] font-medium hover:opacity-90 transition-colors duration-150"
-          >
-            <Plus size={16} />
-            <span>Dispatch job</span>
+          <Link to="/submit">
+            <Button variant="primary" icon={<Plus size={16} />}>
+              Dispatch job
+            </Button>
           </Link>
         </div>
       </div>
@@ -91,18 +79,9 @@ export default function JobsPage() {
           { key: 'completed', label: 'Completed' },
           { key: 'failed', label: 'Failed' },
         ].map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            onClick={() => setFilter(f.key)}
-            className={`h-[34px] px-4 rounded-full text-[14px] font-medium transition-colors duration-150 ${
-              filter === f.key
-                ? 'bg-invert-bg text-invert-text border border-invert-bg'
-                : 'bg-transparent border border-line text-text-3 hover:text-text hover:bg-surface'
-            }`}
-          >
+          <Chip key={f.key} active={filter === f.key} onClick={() => setFilter(f.key)}>
             {f.label}
-          </button>
+          </Chip>
         ))}
       </div>
 
@@ -116,13 +95,9 @@ export default function JobsPage() {
                 : 'No jobs found for this filter.'}
             </p>
             {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchParams({})}
-                className="h-10 px-4 rounded-full bg-surface text-text text-[14px] font-medium hover:bg-surface-2 transition-colors duration-150"
-              >
+              <Button variant="secondary" onClick={() => setSearchParams({})}>
                 Show all jobs
-              </button>
+              </Button>
             )}
           </div>
         ) : (
